@@ -49,6 +49,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
         ${seccion('mapa', 'Tipo de mapa')}
         ${seccion('ver', 'Qué ver en el mapa')}
         ${seccion('sin-conexion', 'Mapa sin conexión')}
+        <p class="panel__version">Versión ${__VERSION__}</p>
       </div>
       <article class="ficha" data-vista="ficha" hidden></article>
     </div>`;

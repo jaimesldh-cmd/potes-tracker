@@ -1482,3 +1482,10 @@ body::before {
 .tipo-mapa__creditos a {
   color: inherit;
 }
+
+/* Versión de la app, al final del menú (para saber si el móvil tiene la última). */
+.panel__version {
+  margin: 16px;
+  font-size: 0.8rem;
+  color: var(--texto-suave, #6b6f6c);
+}

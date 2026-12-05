@@ -65,7 +65,22 @@ construirVerEnMapa(panel.seccionVer, capasMontana);
 construirSinConexion(panel.seccionSinConexion, mapa, capasBase);
 
 // Service worker: la app se guarda para usarla sin conexión y se actualiza sola.
-if ('serviceWorker' in navigator) registerSW({ immediate: true });
+// Con la app instalada, el móvil no la vuelve a cargar al volver a ella (sigue en segundo
+// plano): se busca versión nueva cada vez que vuelves a la app y cada media hora. Si la
+// hay, la app se recarga sola y sigue donde estaba (la ruta iniciada se retoma).
+if ('serviceWorker' in navigator) {
+  registerSW({
+    immediate: true,
+    onRegisteredSW(_url, registro) {
+      if (!registro) return;
+      const buscar = () => {
+        if (navigator.onLine) registro.update().catch(() => {});
+      };
+      document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && buscar());
+      setInterval(buscar, 30 * 60 * 1000);
+    },
+  });
+}
 const ficha = new Ficha(panel.ficha, {
   estado,
   alMoverCursor: (pos) => capaRutas.moverCursor(pos),

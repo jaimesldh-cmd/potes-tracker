@@ -3,8 +3,12 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // GitHub Pages sirve la app en https://jaimesldh-cmd.github.io/potes-tracker/
+// Versión que se ve al final del menú: el commit publicado (en GitHub) y la fecha.
+const VERSION = `${process.env.GITHUB_SHA?.slice(0, 7) ?? 'local'} · ${new Date().toLocaleString('es-ES', { timeZone: 'Europe/Madrid', dateStyle: 'short', timeStyle: 'short' })}`;
+
 export default defineConfig({
   base: '/potes-tracker/',
+  define: { __VERSION__: JSON.stringify(VERSION) },
   plugins: [
     VitePWA({
       strategies: 'injectManifest',
