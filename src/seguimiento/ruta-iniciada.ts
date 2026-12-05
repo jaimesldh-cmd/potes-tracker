@@ -38,6 +38,8 @@ export interface DependenciasSeguimiento {
   tapaMapa: () => number;
   /** Al iniciar, para dejar el mapa a la vista (en móvil, recoger el panel). */
   alIniciar: () => void;
+  /** Vuelve a abrir la ficha de la ruta (al tocar su nombre en la tarjeta). */
+  abrirFicha: () => void;
 }
 
 /** Paso de la simulación: unos 150 m cada medio segundo. */
@@ -65,7 +67,7 @@ export class RutaIniciada {
     this.tarjeta.innerHTML = `
       <div class="seguimiento__cabecera">
         <span class="seguimiento__vivo" aria-hidden="true"></span>
-        <p class="seguimiento__nombre"></p>
+        <button type="button" class="seguimiento__nombre" aria-label="Ver la ficha de la ruta"></button>
         <span class="seguimiento__simulacion" hidden>Simulación</span>
         <button type="button" class="boton boton--pequeno seguimiento__terminar">Terminar</button>
       </div>
@@ -79,6 +81,7 @@ export class RutaIniciada {
       interactive: false,
     });
     this.tarjeta.querySelector('.seguimiento__terminar')!.addEventListener('click', () => this.terminar());
+    this.tarjeta.querySelector('.seguimiento__nombre')!.addEventListener('click', () => this.dep.abrirFicha());
     document.getElementById('app')!.append(this.tarjeta);
 
     document.addEventListener('visibilitychange', () => {

@@ -11,8 +11,8 @@ const PNG = Buffer.from(
 );
 
 async function abrirPanel(page: Page, info: TestInfo) {
-  if (info.project.name === 'movil' && (await page.locator('#panel').getAttribute('data-altura')) === 'recogido') {
-    await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
   }
 }
 

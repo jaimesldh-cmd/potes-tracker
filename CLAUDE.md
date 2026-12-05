@@ -244,7 +244,8 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
 
 ## 7. Diseño
 
-- **Pensada primero para el móvil**: mapa a pantalla completa y un panel inferior deslizable para la lista y la ficha. En PC, panel lateral a la izquierda como en el prototipo.
+- **Pensada primero para el móvil**: mapa a pantalla completa con **tarjetas de las rutas abajo** que se pasan con el dedo (la del centro se destaca en el mapa; al tocarla se abre la ficha a pantalla completa) y un botón **☰** arriba a la izquierda para el menú (rutas, qué ver, mapa sin conexión). El «atrás» del móvil cierra la ficha o el menú. Lo eligió el usuario el 5 dic 2026: el panel inferior deslizable le parecía «cutre». En PC, panel lateral a la izquierda como en el prototipo.
+- Los créditos de los mapas (obligatorios por licencia) van plegados en un botón «i»: se ven unos segundos al abrir y al tocarlo.
 - Respetar las convenciones de Manuel: colores por ruta, halo blanco, bolitas verde y roja, ficha con ×.
 - Botones de 44 px como mínimo, que se usan con guantes y al sol: buen contraste.
 - Todo en español, con números y fechas en formato español (10,8 km; 3 ago 2025).

@@ -1,14 +1,13 @@
 import { NOMBRE_APP } from '../config';
 
 /**
- * Armazón del panel: en móvil es una hoja inferior deslizable con tres alturas
- * (recogida, media y completa); en PC es un panel lateral fijo a la izquierda.
- * Las fases siguientes rellenan la lista de rutas y la ficha.
+ * Armazón del panel.
+ * - En móvil es una pantalla completa que se abre por encima del mapa: desde el botón
+ *   ☰ (menú: rutas, qué ver, mapa sin conexión) o al tocar una ruta (su ficha).
+ *   El gesto o botón «atrás» del móvil la cierra.
+ * - En PC es un panel lateral fijo a la izquierda, siempre a la vista.
  */
 
-export type AlturaPanel = 'recogido' | 'medio' | 'completo';
-
-const ALTURAS: AlturaPanel[] = ['recogido', 'medio', 'completo'];
 const CONSULTA_PC = '(min-width: 900px)';
 
 export interface Panel {
@@ -19,22 +18,24 @@ export interface Panel {
   /** «Mapa sin conexión»: descargas e instalar la app. */
   seccionSinConexion: HTMLElement;
   ficha: HTMLElement;
-  /** Muestra la ficha (true) o la lista (false). */
+  /** Muestra la ficha (true) o la lista (false). En móvil, la ficha abre el panel. */
   mostrarFicha(visible: boolean): void;
-  altura(): AlturaPanel;
-  /** Píxeles del mapa que tapa el panel (0 en PC). */
-  tapaMapa(): number;
-  fijarAltura(altura: AlturaPanel): void;
+  /** Móvil: abre el menú (la lista de rutas y los ajustes). */
+  abrirMenu(): void;
+  /** Móvil: cierra el panel y vuelve al mapa. */
+  cerrar(): void;
+  abierto(): boolean;
+  esPc(): boolean;
+  /** Cuando el usuario cierra el panel (×, «atrás»…) con la ficha abierta. */
+  alCerrar(fn: () => void): void;
 }
 
 export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): Panel {
   elemento.innerHTML = `
-    <button class="panel__asa" type="button" aria-label="Mostrar u ocultar el panel">
-      <span class="panel__asa-barra" aria-hidden="true"></span>
-    </button>
     <header class="panel__cabecera">
       <img class="panel__logo" src="${import.meta.env.BASE_URL}favicon.svg" alt="" width="32" height="32" />
       <h1 class="panel__titulo">${NOMBRE_APP}</h1>
+      <button type="button" class="panel__cerrar" aria-label="Volver al mapa">×</button>
     </header>
     <div class="panel__contenido">
       <div data-vista="lista">
@@ -56,125 +57,106 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
       <article class="ficha" data-vista="ficha" hidden></article>
     </div>`;
 
-  const asa = elemento.querySelector<HTMLButtonElement>('.panel__asa')!;
-  const seccionRutas = elemento.querySelector<HTMLElement>('[data-seccion="rutas"]')!;
-  const seccionVer = elemento.querySelector<HTMLElement>('[data-seccion="ver"]')!;
-  const seccionSinConexion = elemento.querySelector<HTMLElement>('[data-seccion="sin-conexion"]')!;
-  const lista = elemento.querySelector<HTMLElement>('[data-vista="lista"]')!;
-  const ficha = elemento.querySelector<HTMLElement>('[data-vista="ficha"]')!;
-  const contenido = elemento.querySelector<HTMLElement>('.panel__contenido')!;
-
-  let altura: AlturaPanel = 'recogido';
-
-  const fijarAltura = (nueva: AlturaPanel) => {
-    altura = nueva;
-    elemento.dataset.altura = nueva;
-    asa.setAttribute('aria-expanded', String(nueva !== 'recogido'));
-  };
-  fijarAltura('recogido');
-
-  // Tocar el asa alterna entre recogido y medio (o recoge si está completo).
-  let arrastrado = false;
-  asa.addEventListener('click', () => {
-    if (arrastrado) return;
-    fijarAltura(altura === 'recogido' ? 'medio' : 'recogido');
+  const q = <T extends HTMLElement>(s: string) => elemento.querySelector<T>(s)!;
+  const lista = q('[data-vista="lista"]');
+  const ficha = q('[data-vista="ficha"]');
+  const contenido = q('.panel__contenido');
+  const pc = window.matchMedia(CONSULTA_PC);
+  pc.addEventListener('change', () => {
+    alCambiarTamano();
+    pintar();
   });
 
-  activarArrastre(elemento, asa, () => altura, fijarAltura, (v) => (arrastrado = v));
+  // Botón ☰ sobre el mapa (solo en móvil).
+  const menu = document.createElement('button');
+  menu.type = 'button';
+  menu.className = 'boton-menu';
+  menu.setAttribute('aria-label', 'Abrir el menú');
+  menu.innerHTML =
+    '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  document.getElementById('app')!.append(menu);
 
-  // Avisar al mapa cuando cambia el diseño (móvil ↔ PC) para que recalcule su tamaño.
-  const pc = window.matchMedia(CONSULTA_PC);
-  pc.addEventListener('change', alCambiarTamano);
+  let abierto = false;
+  /** De dónde se abrió la ficha: al cerrarla se vuelve allí. */
+  let fichaDesdeMenu = false;
+  const oyentes: (() => void)[] = [];
 
-  const mostrarFicha = (visible: boolean) => {
-    lista.hidden = visible;
-    ficha.hidden = !visible;
+  const pintar = () => {
+    elemento.classList.toggle('panel--abierto', abierto);
+    document.body.classList.toggle('panel-abierto', abierto);
+    menu.setAttribute('aria-expanded', String(abierto));
+    elemento.toggleAttribute('inert', !abierto && !pc.matches);
+  };
+
+  const abrir = () => {
+    if (pc.matches || abierto) return;
+    abierto = true;
+    // Una entrada en el historial, para que «atrás» cierre el panel y no salga de la app.
+    history.pushState({ potesPanel: true }, '');
+    pintar();
+  };
+
+  const cerrar = () => {
+    if (!abierto) return;
+    abierto = false;
+    pintar();
+    if ((history.state as { potesPanel?: boolean } | null)?.potesPanel) history.back();
+  };
+
+  /** Cierre pedido por el usuario: avisa (para deseleccionar la ruta). */
+  const cerrarUsuario = () => {
+    const conFicha = !ficha.hidden;
+    cerrar();
+    if (conFicha) for (const fn of oyentes) fn();
+  };
+
+  window.addEventListener('popstate', () => {
+    if (!abierto) return;
+    const conFicha = !ficha.hidden;
+    abierto = false;
+    pintar();
+    if (conFicha) for (const fn of oyentes) fn();
+  });
+
+  menu.addEventListener('click', () => {
+    fichaDesdeMenu = false;
+    mostrarVista(false);
+    abrir();
+  });
+  q('.panel__cerrar').addEventListener('click', cerrarUsuario);
+
+  const mostrarVista = (conFicha: boolean) => {
+    lista.hidden = conFicha;
+    ficha.hidden = !conFicha;
+    elemento.classList.toggle('panel--ficha', conFicha);
     contenido.scrollTop = 0;
   };
 
-  // Se mide con la altura a la que va el panel, no con la actual (puede estar animándose).
-  const tapaMapa = () => {
-    if (pc.matches) return 0;
-    const sonda = document.createElement('div');
-    sonda.style.cssText = `position:fixed;visibility:hidden;width:0;height:var(--panel-${altura})`;
-    document.body.append(sonda);
-    const alto = sonda.getBoundingClientRect().height;
-    sonda.remove();
-    const mapa = document.getElementById('mapa')!.getBoundingClientRect();
-    return Math.max(0, alto - (window.innerHeight - mapa.bottom));
-  };
-
-  return { elemento, seccionRutas, seccionVer, seccionSinConexion, ficha, mostrarFicha, altura: () => altura, tapaMapa, fijarAltura };
-}
-
-/** Arrastrar el asa (o la cabecera) mueve la hoja y la suelta en la altura más cercana. */
-function activarArrastre(
-  panel: HTMLElement,
-  asa: HTMLElement,
-  alturaActual: () => AlturaPanel,
-  fijarAltura: (a: AlturaPanel) => void,
-  marcarArrastre: (v: boolean) => void,
-): void {
-  const cabecera = panel.querySelector<HTMLElement>('.panel__cabecera')!;
-  let inicioY = 0;
-  let inicioAlto = 0;
-  let moviendo = false;
-
-  // Mide cada altura con un elemento oculto: así se resuelven calc(), dvh y env().
-  const sonda = document.createElement('div');
-  sonda.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;top:0';
-  document.body.append(sonda);
-  const alturaEnPx = (a: AlturaPanel): number => {
-    sonda.style.height = `var(--panel-${a})`;
-    return sonda.getBoundingClientRect().height;
-  };
-
-  const empezar = (e: PointerEvent) => {
-    if (window.matchMedia(CONSULTA_PC).matches) return;
-    inicioY = e.clientY;
-    inicioAlto = panel.getBoundingClientRect().height;
-    moviendo = false;
-    marcarArrastre(false);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  };
-
-  const mover = (e: PointerEvent) => {
-    if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
-    const dy = inicioY - e.clientY;
-    if (!moviendo && Math.abs(dy) < 6) return;
-    moviendo = true;
-    marcarArrastre(true);
-    panel.classList.add('panel--arrastrando');
-    const min = alturaEnPx('recogido');
-    const max = alturaEnPx('completo');
-    panel.style.height = `${Math.min(max, Math.max(min, inicioAlto + dy))}px`;
-  };
-
-  const soltar = (e: PointerEvent) => {
-    const el = e.currentTarget as HTMLElement;
-    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
-    panel.classList.remove('panel--arrastrando');
-    if (!moviendo) return;
-    const alto = panel.getBoundingClientRect().height;
-    panel.style.height = '';
-    let mejor: AlturaPanel = alturaActual();
-    let distancia = Infinity;
-    for (const a of ALTURAS) {
-      const d = Math.abs(alturaEnPx(a) - alto);
-      if (d < distancia) {
-        distancia = d;
-        mejor = a;
-      }
+  const mostrarFicha = (visible: boolean) => {
+    if (visible) {
+      if (ficha.hidden) fichaDesdeMenu = abierto && !lista.hidden;
+      mostrarVista(true);
+      abrir();
+    } else {
+      mostrarVista(false);
+      // Si la ficha se abrió desde el mapa, al cerrarla se vuelve al mapa.
+      if (!fichaDesdeMenu) cerrar();
     }
-    fijarAltura(mejor);
-    // El click que sigue a un arrastre no debe alternar la altura.
-    setTimeout(() => marcarArrastre(false), 0);
   };
 
-  for (const el of [asa, cabecera]) {
-    el.addEventListener('pointerdown', empezar);
-    el.addEventListener('pointermove', mover);
-    el.addEventListener('pointerup', soltar);
-    el.addEventListener('pointercancel', soltar);
-  }
+  pintar();
+
+  return {
+    elemento,
+    seccionRutas: q('[data-seccion="rutas"]'),
+    seccionVer: q('[data-seccion="ver"]'),
+    seccionSinConexion: q('[data-seccion="sin-conexion"]'),
+    ficha,
+    mostrarFicha,
+    abrirMenu: () => menu.click(),
+    cerrar,
+    abierto: () => abierto,
+    esPc: () => pc.matches,
+    alCerrar: (fn) => oyentes.push(fn),
+  };
 }

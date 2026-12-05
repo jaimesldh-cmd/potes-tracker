@@ -28,6 +28,8 @@ export class CapaRutas {
   private capas = new Map<string, Capas>();
   private cursor: L.CircleMarker;
   private hecho: L.Polyline | null = null;
+  /** Ruta destacada sin abrir su ficha (la tarjeta del carrusel que se está viendo). */
+  private resaltada: string | null = null;
 
   constructor(
     private readonly mapa: L.Map,
@@ -95,8 +97,14 @@ export class CapaRutas {
     this.hecho.bringToFront();
   }
 
+  resaltar(id: string | null): void {
+    if (this.resaltada === id) return;
+    this.resaltada = id;
+    this.pintar();
+  }
+
   private pintar(): void {
-    const seleccionada = this.estado.seleccionada;
+    const seleccionada = this.estado.seleccionada ?? this.resaltada;
 
     for (const ruta of this.estado.rutas) {
       const c = this.capas.get(ruta.id) ?? this.crear(ruta);
@@ -120,7 +128,7 @@ export class CapaRutas {
       elegida.final.bringToFront();
     }
 
-    if (!seleccionada) this.moverCursor(null);
+    if (!this.estado.seleccionada) this.moverCursor(null);
   }
 
   private crear(ruta: Ruta): Capas {

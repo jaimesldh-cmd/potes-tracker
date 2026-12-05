@@ -44,7 +44,9 @@ test('carga el mapa con satélite PNOA y el Hotel del Oso', async ({ page }, inf
   await page.goto('./');
   await expect(page).toHaveTitle('Potes Tracker');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-  await expect(page.getByRole('heading', { name: 'Potes Tracker' })).toBeVisible();
+  // En PC, la cabecera del panel; en móvil, el mapa a pantalla completa con el botón ☰.
+  if (info.project.name === 'pc') await expect(page.getByRole('heading', { name: 'Potes Tracker' })).toBeVisible();
+  else await expect(page.getByRole('button', { name: 'Abrir el menú' })).toBeVisible();
 
   // Pin del hotel con el nombre siempre visible.
   await expect(page.locator('.pin-hotel__nombre')).toHaveText('Hotel del Oso');
@@ -90,33 +92,45 @@ test('avisa con discreción si un mapa no carga', async ({ page }) => {
   await expect(page.locator('.aviso')).toContainText('no está cargando bien');
 });
 
-test('panel: hoja inferior en móvil y lateral en PC', async ({ page }, info) => {
+test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({ page }, info) => {
   await page.goto('./');
   const panel = page.locator('#panel');
   const contenido = page.getByRole('heading', { name: 'Rutas', exact: true });
 
   if (info.project.name === 'movil') {
-    await expect(panel).toHaveAttribute('data-altura', 'recogido');
     await expect(contenido).toBeHidden();
-    await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
-    await expect(panel).toHaveAttribute('data-altura', 'medio');
+    await expect(page.locator('.carrusel')).toBeVisible();
+    const menu = page.getByRole('button', { name: 'Abrir el menú' });
+    const caja = await menu.boundingBox();
+    expect(caja!.width).toBeGreaterThanOrEqual(44);
+    await menu.click();
+    await expect(panel).toHaveClass(/panel--abierto/);
     await expect(contenido).toBeVisible();
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${CAPTURAS}/movil-panel-medio.png` });
-
-    // Arrastrar hacia arriba la deja en completa.
-    const asa = await page.locator('.panel__asa').boundingBox();
-    await page.mouse.move(asa!.x + asa!.width / 2, asa!.y + 10);
-    await page.mouse.down();
-    await page.mouse.move(asa!.x + asa!.width / 2, 80, { steps: 8 });
-    await page.mouse.up();
-    await expect(panel).toHaveAttribute('data-altura', 'completo');
+    await page.screenshot({ path: `${CAPTURAS}/movil-menu.png` });
+    await page.getByRole('button', { name: 'Volver al mapa' }).click();
+    await expect(contenido).toBeHidden();
+    // El «atrás» del móvil también lo cierra.
+    await menu.click();
+    await expect(contenido).toBeVisible();
+    await page.goBack();
+    await expect(contenido).toBeHidden();
   } else {
     const caja = await panel.boundingBox();
     expect(caja!.x).toBe(0);
     expect(caja!.width).toBe(360);
     await expect(contenido).toBeVisible();
+    await expect(page.locator('.carrusel')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Abrir el menú' })).toBeHidden();
   }
+
+  // Los créditos del mapa se pliegan en un botón «i» y se pueden volver a ver.
+  const creditos = page.locator('.leaflet-control-attribution');
+  await expect(creditos).toContainText('OpenStreetMap');
+  await page.evaluate(() => window.potesTracker!.mapa.fire('dragstart'));
+  await expect(creditos).toHaveClass(/creditos--plegado/);
+  await page.getByRole('button', { name: 'Ver créditos del mapa' }).click();
+  await expect(creditos).not.toHaveClass(/creditos--plegado/);
 
   // Los botones del mapa miden al menos 44 px (en PC, el de capas, antes de pasar el ratón).
   await page.mouse.move(0, 0);

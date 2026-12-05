@@ -3,8 +3,8 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 /** Fase 5: «Dónde estoy» e «Iniciar ruta», con el GPS simulado. */
 
 async function abrirPanel(page: Page, info: TestInfo) {
-  if (info.project.name === 'movil' && (await page.locator('#panel').getAttribute('data-altura')) === 'recogido') {
-    await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
   }
 }
 
@@ -59,7 +59,8 @@ test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras 
   const hecho = Number((await tarjeta.locator('dd').first().textContent())!.replace(' km', '').replace(',', '.'));
   expect(hecho).toBeGreaterThan(2);
   expect(hecho).toBeLessThan(8);
-  if (info.project.name === 'movil') await expect(page.locator('#panel')).toHaveAttribute('data-altura', 'recogido');
+  // En el móvil se cierra la ficha para ver el mapa.
+  if (info.project.name === 'movil') await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
   await page.screenshot({ path: `tests/capturas/${info.project.name}-ruta-iniciada.png` });
 
   // Te sales del camino: unos 300 m al este.
@@ -109,7 +110,8 @@ test('lejos de la ruta dice a cuánto está el inicio', async ({ page, context }
   const [hecho, quedan] = await tarjeta.locator('dd').evaluateAll((d) => d.slice(0, 2).map((e) => Number(e.textContent!.replace(' km', '').replace(',', '.'))));
   expect(hecho + quedan).toBeCloseTo(16.8, 0);
   // En la ficha el botón pasa a «Terminar ruta».
-  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  // Tocar el nombre en la tarjeta vuelve a abrir la ficha.
+  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Ver la ficha de la ruta' }).click();
   await page.getByRole('button', { name: 'Terminar ruta' }).click();
   await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Iniciar ruta' })).toBeVisible();

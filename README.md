@@ -58,7 +58,8 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 
 ## Qué hace la app
 
-- **Mapa** con satélite por defecto y selector de mapas; pin fijo del Hotel del Oso.
+- **Mapa** con satélite por defecto y selector de mapas; pin fijo del Hotel del Oso. Los créditos de los mapas, plegados en un botón «i».
+- **En el móvil**: mapa a pantalla completa con las **tarjetas de las rutas abajo**. Al pasarlas con el dedo, el mapa enseña esa ruta; al tocar una, se abre su ficha a pantalla completa. El botón **☰** abre el menú (rutas, qué ver en el mapa, mapa sin conexión). El «atrás» del móvil vuelve al mapa. En PC, todo en el panel de la izquierda.
 - **Rutas** de colores con halo blanco; bolita verde en el inicio y roja en el final («Inicio · nombre» / «Final · nombre» al pasar el cursor).
 - **Lista** con casillas para mostrar u ocultar, «Todas», «Ninguna» y «N de M visibles». Las rutas ocultas se recuerdan en el dispositivo.
 - **Ficha** al tocar una ruta (en el mapa o en la lista): fecha, longitud, desnivel, tiempo total, en movimiento y altitud, con × (o Escape) para cerrar.
@@ -70,12 +71,12 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 - **«En esta ruta»**: fuentes y refugios a menos de 150 m del camino, con el km, marcados también en el perfil. Al tocar uno se ve en el mapa. En la lista, etiquetas como «4 fuentes».
 - **«Iniciar ruta»** en la ficha: enciende el GPS, el mapa te sigue y arriba sale una tarjeta con km hechos y que quedan, desnivel que queda, tiempo andando que queda (con el ritmo real del grupo, sacado de sus GPX) y la próxima fuente o refugio. Avisa si te alejas más de 100 m del camino. Lo ya andado se pinta en gris y una barra enseña cuánto llevas. Si estás lejos, se ve la ruta entera con una línea de puntos hasta el inicio, «Cómo llegar al inicio» y **«Ver simulación»**, que recorre la ruta de mentira para ver cómo será. La pantalla no se apaga (si el navegador lo permite) y, si el móvil cierra la página, al volver sigue iniciada. «Terminar» la para.
 - **«Dónde estoy»**: botón del mapa con tu posición (punto azul y círculo de precisión). Si mueves el mapa deja de seguirte; vuelve a pulsarlo para centrar. El GPS funciona sin datos.
-- **Sin conexión**: la app, las rutas y las capas se guardan en el móvil. Las teselas que ves con conexión también. En **«Mapa sin conexión»** se descarga el mapa de Picos (topográfico o satélite del IGN, zoom 10 a 15, unos 60 y 43 MB), con barra de progreso, cancelar y borrar. Sin conexión, la cabecera dice «Sin conexión».
+- **Sin conexión**: la app, las rutas y las capas se guardan en el móvil. Las teselas que ves con conexión también. En **«Mapa sin conexión»** se descarga el mapa de Picos (topográfico o satélite del IGN, zoom 10 a 15, unos 60 y 43 MB), con barra de progreso, cancelar y borrar. Sin conexión, arriba en el mapa pone «Sin conexión».
 - **Instalable** en la pantalla de inicio, como una app.
 
 ## Cómo instalarla en el móvil
 
-- **Android (Chrome):** abre la web, panel → «Mapa sin conexión» → **«Instalar la app»** (o menú ⋮ → «Instalar aplicación»).
+- **Android (Chrome):** abre la web, menú ☰ → «Mapa sin conexión» → **«Instalar la app»** (o menú ⋮ → «Instalar aplicación»).
 - **iPhone (Safari):** botón Compartir → **«Añadir a pantalla de inicio»**. En iPhone es importante: si no está instalada, Safari puede borrar el mapa descargado.
 - Antes de ir a la montaña: con wifi, descarga el mapa en «Mapa sin conexión». Las rutas ya van dentro.
 

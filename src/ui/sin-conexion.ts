@@ -16,7 +16,7 @@ import { fecha, numero } from './formato';
 /**
  * «Mapa sin conexión» en el panel: descargar el mapa de Picos (con cálculo previo,
  * barra de progreso y cancelar), borrarlo, cuánto ocupa e instalar la app.
- * También el aviso «Sin conexión» de la cabecera.
+ * También la marca «Sin conexión» sobre el mapa.
  */
 
 interface EventoInstalar extends Event {
@@ -168,12 +168,12 @@ export function construirSinConexion(contenedor: HTMLElement, mapa: L.Map, capas
  * allá del zoom descargado (se amplían las de zoom 15 en lugar de salir en blanco).
  */
 function vigilarConexion(mapa: L.Map, capas: CapaBase[]): void {
-  const cabecera = document.querySelector('.panel__cabecera');
+  // Sobre el mapa, para que se vea siempre (en móvil, junto al botón ☰).
   const marca = document.createElement('span');
   marca.className = 'sin-conexion';
   marca.textContent = 'Sin conexión';
   marca.setAttribute('role', 'status');
-  cabecera?.append(marca);
+  document.getElementById('app')!.append(marca);
 
   const descargables = capas.filter((c) => MAPAS_DESCARGABLES.some((m) => m.id === c.id));
   const original = new Map(descargables.map((c) => [c, c.capa.options.maxNativeZoom]));

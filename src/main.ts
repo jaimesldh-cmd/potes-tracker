@@ -13,6 +13,7 @@ import { mostrarAviso } from './ui/avisos';
 import { Ficha } from './ui/ficha';
 import { ListaRutas, pintarErrorRutas } from './ui/lista-rutas';
 import { construirVerEnMapa } from './ui/ver-en-mapa';
+import { Carrusel } from './ui/carrusel';
 import { construirSinConexion } from './ui/sin-conexion';
 import { registerSW } from 'virtual:pwa-register';
 import { crearPanel } from './ui/panel';
@@ -27,6 +28,18 @@ const panel = crearPanel(document.getElementById('panel')!, () => mapa.invalidat
 const estado = new Estado();
 const capaRutas = new CapaRutas(mapa, estado);
 const lista = new ListaRutas(panel.seccionRutas, estado);
+// Móvil: tarjetas de las rutas sobre el mapa. La que se ve en el centro se destaca.
+const carrusel = new Carrusel(
+  estado,
+  (id) => {
+    if (panel.esPc()) return;
+    capaRutas.resaltar(id);
+    const limites = capaRutas.limites(id);
+    if (limites) encuadrar(mapa, [limites], { abajo: carrusel.alto() });
+  },
+  () => document.documentElement.style.setProperty('--alto-carrusel', `${carrusel.alto()}px`),
+);
+panel.alCerrar(() => estado.seleccionar(null));
 const gps = new Gps();
 const posicion = new CapaPosicion(mapa, gps);
 let ritmo: Ritmo = RITMO_POR_DEFECTO;
@@ -38,11 +51,10 @@ const rutaIniciada = new RutaIniciada({
   sitio: (capa, id) => capasMontana.sitio(capa, id),
   mapa,
   capaRutas,
-  tapaMapa: () => panel.tapaMapa(),
-  alIniciar: () => {
-    // En el móvil, el panel se recoge para ver el mapa.
-    if (panel.tapaMapa() > 0) panel.fijarAltura('recogido');
-  },
+  tapaMapa: () => carrusel.alto(),
+  // En el móvil, se cierra la ficha para ver el mapa.
+  alIniciar: () => panel.cerrar(),
+  abrirFicha: () => panel.mostrarFicha(true),
 });
 construirVerEnMapa(panel.seccionVer, capasMontana);
 construirSinConexion(panel.seccionSinConexion, mapa, capasBase);
@@ -53,7 +65,11 @@ const ficha = new Ficha(panel.ficha, {
   estado,
   alMoverCursor: (pos) => capaRutas.moverCursor(pos),
   sitio: (capa, id) => capasMontana.sitio(capa, id),
-  abrirSitio: (capa, id) => capasMontana.abrir(capa, id),
+  abrirSitio: (capa, id) => {
+    // En el móvil la ficha tapa el mapa: se vuelve al mapa para ver el sitio.
+    panel.cerrar();
+    capasMontana.abrir(capa, id);
+  },
   rutaIniciada: () => rutaIniciada.id,
   iniciarRuta: (id) => rutaIniciada.iniciar(id),
   terminarRuta: () => rutaIniciada.terminar(),
@@ -73,9 +89,8 @@ estado.alCambiar(() => {
   const nueva = ficha.mostrar(ruta);
   panel.mostrarFicha(true);
   if (nueva && rutaIniciada.id !== ruta.id) {
-    if (panel.altura() === 'recogido') panel.fijarAltura('medio');
     const limites = capaRutas.limites(ruta.id);
-    if (limites) encuadrar(mapa, [limites], { abajo: panel.tapaMapa() });
+    if (limites) encuadrar(mapa, [limites], { abajo: carrusel.alto() });
     ficha.enfocar();
   }
 });
@@ -86,7 +101,7 @@ new RutasDelProyecto()
     estado.cargar(rutas);
     ritmo = calcularRitmo(rutas);
     lista.construir();
-    encuadrar(mapa, capaRutas.limitesVisibles(), { extra: L.latLng(HOTEL.lat, HOTEL.lon) });
+    encuadrar(mapa, capaRutas.limitesVisibles(), { extra: L.latLng(HOTEL.lat, HOTEL.lon), abajo: carrusel.alto() });
     rutaIniciada.retomar();
   })
   .catch((e: Error) => {

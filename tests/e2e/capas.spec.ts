@@ -3,8 +3,8 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 /** Fase 4: pueblos, capas de montaña y «En esta ruta». */
 
 async function abrirPanel(page: Page, info: TestInfo) {
-  if (info.project.name === 'movil' && (await page.locator('#panel').getAttribute('data-altura')) === 'recogido') {
-    await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
   }
 }
 
@@ -90,6 +90,7 @@ test('«Qué ver en el mapa» activa y desactiva capas y va a la par con el sele
   await expect(page.locator('.sitio--cumbres').first()).toBeAttached();
 
   // El selector del mapa muestra lo mismo.
+  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Volver al mapa' }).click();
   await abrirSelector(page);
   const overlays = page.locator('.leaflet-control-layers-overlays');
   await expect(overlays.locator('label', { hasText: 'Fuentes y agua' }).getByRole('checkbox')).not.toBeChecked();

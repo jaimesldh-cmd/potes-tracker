@@ -6,8 +6,8 @@ const AZUL = '.leaflet-rutas-pane path[stroke="#1971c2"]';
 
 /** En móvil hay que desplegar la hoja inferior para ver la lista. */
 async function abrirPanel(page: Page, info: TestInfo) {
-  if (info.project.name === 'movil' && (await page.locator('#panel').getAttribute('data-altura')) === 'recogido') {
-    await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
   }
 }
 
@@ -167,19 +167,13 @@ test('tocar una ruta en el mapa abre su ficha; Escape la cierra', async ({ page 
   await page.mouse.click(linea.x, linea.y);
   await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('… → Potes');
   if (info.project.name === 'movil') {
-    await expect(page.locator('#panel')).toHaveAttribute('data-altura', 'medio');
-    // La ruta queda a la vista, por encima del panel.
-    const visible = await page.evaluate(() => {
-      const { mapa, capaRutas } = window.potesTracker!;
-      const l = capaRutas.limites('hacia-potes')!;
-      const abajo = mapa.latLngToContainerPoint(l.getSouthWest()).y;
-      const panel = document.getElementById('panel')!.getBoundingClientRect().top;
-      return abajo < panel;
-    });
-    expect(visible).toBe(true);
+    // En el móvil la ficha ocupa la pantalla; su tarjeta queda en el centro del carrusel.
+    await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
+    await expect(page.locator('.carrusel__tarjeta--activa')).toHaveAttribute('data-ruta', 'hacia-potes');
   }
   await page.keyboard.press('Escape');
   await expect(page.locator('.ficha')).toBeHidden();
+  if (info.project.name === 'movil') await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
 });
 
 test('si las rutas no cargan, lo dice en el panel', async ({ page }, info) => {
@@ -188,4 +182,33 @@ test('si las rutas no cargan, lo dice en el panel', async ({ page }, info) => {
   await page.reload();
   await abrirPanel(page, info);
   await expect(page.getByText('No se han podido cargar las rutas.')).toBeVisible();
+});
+
+test('móvil: tarjetas de rutas sobre el mapa; al pasarlas se destaca la ruta y al tocarlas se abre la ficha', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'Solo en móvil');
+  const tarjetas = page.locator('.carrusel__tarjeta[data-ruta]');
+  await expect(tarjetas).toHaveCount(2);
+  await expect(tarjetas.first()).toContainText('Fuente Dé → Cosgaya');
+  await expect(tarjetas.first()).toContainText('16,8 km');
+  await expect(tarjetas.first()).toContainText('4 fuentes');
+
+  // Pasar a la segunda: se destaca su ruta y el mapa la encuadra.
+  await page.locator('.carrusel__pista').evaluate((p) => p.scrollBy({ left: p.clientWidth }));
+  await expect(page.locator('.carrusel__tarjeta--activa')).toHaveAttribute('data-ruta', 'hacia-potes');
+  await expect(page.locator(AZUL)).toHaveAttribute('stroke-width', '6');
+  const encuadrada = await page.evaluate(() => {
+    const { mapa, capaRutas } = window.potesTracker!;
+    return mapa.getBounds().contains(capaRutas.limites('hacia-potes')!) && mapa.getZoom() >= 13;
+  });
+  expect(encuadrada).toBe(true);
+  await page.screenshot({ path: `${CAPTURAS}/movil-carrusel.png` });
+
+  // Tocarla abre la ficha a pantalla completa; «atrás» del móvil vuelve al mapa.
+  await tarjetas.nth(1).click();
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('… → Potes');
+  await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
+  await page.goBack();
+  await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
+  await expect(page.locator('.ficha')).toBeHidden();
+  await expect(page).toHaveURL(/potes-tracker\/$/);
 });

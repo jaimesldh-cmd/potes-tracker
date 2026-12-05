@@ -22,9 +22,10 @@ export function crearMapa(contenedor: HTMLElement): MapaApp {
   });
 
   L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
-  L.control
+  const creditos = L.control
     .attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' })
     .addTo(mapa);
+  plegarCreditos(mapa, creditos.getContainer()!);
   L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapa);
 
   const capas = crearCapasBase();
@@ -95,4 +96,33 @@ function guardarCapa(id: string): void {
   } catch {
     // Sin almacenamiento (modo privado): no pasa nada.
   }
+}
+
+/**
+ * Créditos de los mapas (obligatorios por las licencias del IGN y de OpenStreetMap) en
+ * un botón «ⓘ». Al abrir la app se ven unos segundos y se pliegan solos o al mover el
+ * mapa; tocando el botón se vuelven a ver.
+ */
+function plegarCreditos(mapa: L.Map, contenedor: HTMLElement): void {
+  contenedor.classList.add('creditos');
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'creditos__boton';
+  boton.textContent = 'i';
+  contenedor.prepend(boton);
+  // Leaflet reescribe el contenido al cambiar de mapa: se vuelve a poner el botón.
+  new MutationObserver(() => {
+    if (contenedor.firstChild !== boton) contenedor.prepend(boton);
+  }).observe(contenedor, { childList: true });
+  const fijar = (plegado: boolean) => {
+    contenedor.classList.toggle('creditos--plegado', plegado);
+    boton.setAttribute('aria-expanded', String(!plegado));
+    boton.setAttribute('aria-label', plegado ? 'Ver créditos del mapa' : 'Ocultar créditos del mapa');
+  };
+  fijar(false);
+  L.DomEvent.disableClickPropagation(contenedor);
+  boton.addEventListener('click', () => fijar(!contenedor.classList.contains('creditos--plegado')));
+  const plegar = () => fijar(true);
+  setTimeout(plegar, 5000);
+  mapa.once('dragstart', plegar);
 }

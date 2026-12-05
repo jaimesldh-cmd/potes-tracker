@@ -96,7 +96,7 @@ export class ListaRutas {
  * Características que salen solas de OpenStreetMap (sección 6.6 del CLAUDE.md):
  * fuentes y refugios junto al camino.
  */
-function pintarEtiquetas(contenedor: HTMLElement, ruta: Ruta): void {
+export function pintarEtiquetas(contenedor: HTMLElement, ruta: Ruta): void {
   const agua = (ruta.enRuta ?? []).filter((s) => s.capa === 'agua').length;
   const refugios = (ruta.enRuta ?? []).filter((s) => s.capa === 'refugios').length;
   const etiquetas: [string, string][] = [];
