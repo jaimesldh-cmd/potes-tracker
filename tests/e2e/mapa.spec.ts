@@ -49,6 +49,7 @@ test('carga el mapa con satélite PNOA y el Hotel del Oso', async ({ page }, inf
   // Pin del hotel con el nombre siempre visible.
   await expect(page.locator('.pin-hotel__nombre')).toHaveText('Hotel del Oso');
   await expect(page.locator('.pin-hotel__nombre')).toBeVisible();
+  await expect(page.locator('.pin-hotel__nombre')).toBeInViewport();
 
   // Satélite PNOA por defecto, con su atribución.
   await esperarTeselas(page, 'pnoa-ma');

@@ -295,3 +295,55 @@ body {
     left: calc(var(--ancho-panel-pc) + (100% - var(--ancho-panel-pc)) / 2);
   }
 }
+
+/* ---------- Lista de rutas ---------- */
+
+.lista-rutas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-rutas__ruta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: var(--tactil);
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--borde);
+  background: transparent;
+  font: inherit;
+  color: var(--texto);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lista-rutas__ruta:hover,
+.lista-rutas__ruta:focus-visible {
+  background: #f2f4f0;
+}
+
+.lista-rutas__color {
+  flex: none;
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px #9aa29c;
+}
+
+.lista-rutas__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lista-rutas__nombre {
+  font-weight: 600;
+}
+
+.lista-rutas__datos {
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}

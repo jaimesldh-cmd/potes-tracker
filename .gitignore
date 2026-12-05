@@ -5,3 +5,4 @@ test-results/
 playwright-report/
 tests/capturas/
 *.local
+public/data/rutas.procesadas.json

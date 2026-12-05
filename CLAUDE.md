@@ -67,7 +67,7 @@ El script de preparación usa el módulo de procesado (ver sección 5) antes de 
 - **Leaflet** para el mapa, por continuidad con el prototipo. Para que funcione offline, la librería va empaquetada en el proyecto, no desde una CDN.
 - **PWA** con `vite-plugin-pwa` (Workbox): manifest, iconos y service worker.
 - **Hosting:** GitHub Pages, con despliegue automático por GitHub Actions al hacer push a `main`. Añadir `<meta name="robots" content="noindex">`: es una app para el grupo, no para buscadores.
-- **Herramientas de desarrollo** aprobadas: Vitest (tests), Playwright (pruebas en navegador) y tsx (scripts).
+- **Herramientas de desarrollo** aprobadas: Vitest (tests), Playwright (pruebas en navegador), tsx (scripts) y @types/node.
 - Pide confirmación antes de añadir dependencias que no estén en esta lista.
 
 Estructura orientativa:
@@ -210,7 +210,7 @@ En gran parte de Picos no hay cobertura. Objetivo: que la app sea útil en plena
 Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 
 1. **Base del proyecto:** Vite + TS, Leaflet, capas base, Hotel del Oso, despliegue en GitHub Pages. *(Hecha)*
-2. **Módulo GPX y rutas:** parser, limpieza, tests con los valores de la sección 5, script de preparación y las dos rutas de ejemplo dibujadas.
+2. **Módulo GPX y rutas:** parser, limpieza, tests con los valores de la sección 5, script de preparación y las dos rutas de ejemplo dibujadas. *(Hecha)*
 3. **Todo lo del prototipo de Manuel** (sección 1.1), con la lista, la ficha, el perfil y el punto que se mueve en el mapa.
 4. **Logística y capas de montaña** (6.1, 6.2, 6.3).
 5. **Offline y «Dónde estoy»** (6.4, 6.5) y app instalable.

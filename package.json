@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "rutas": "tsx scripts/procesar-rutas.ts",
+    "predev": "npm run rutas",
     "dev": "vite",
+    "prebuild": "npm run rutas",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
@@ -16,6 +19,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/leaflet": "^1.9.23",
+    "@types/node": "^24.19.4",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

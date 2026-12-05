@@ -1,0 +1,16 @@
+[
+  {
+    "id": "fuente-de-cosgaya",
+    "nombre": "Fuente Dé → Cosgaya",
+    "gpx": ["activity_12665842590.gpx"],
+    "color": "#e8590c",
+    "tipo": "lineal"
+  },
+  {
+    "id": "hacia-potes",
+    "nombre": "… → Potes",
+    "gpx": ["activity_17450396465.gpx"],
+    "color": "#1971c2",
+    "tipo": "lineal"
+  }
+]

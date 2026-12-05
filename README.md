@@ -10,7 +10,7 @@ App de rutas de senderismo del grupo en Liébana y Picos de Europa, con base en 
 | Fase | Contenido | Estado |
 |---|---|---|
 | 1 | Base: Vite + TypeScript, Leaflet, mapas base, Hotel del Oso, despliegue | Hecha |
-| 2 | Módulo GPX y rutas | Pendiente |
+| 2 | Módulo GPX y rutas | Hecha |
 | 3 | Todo lo del prototipo de Manuel | Pendiente |
 | 4 | Logística y capas de montaña | Pendiente |
 | 5 | Offline, «Dónde estoy» e instalable | Pendiente |
@@ -22,8 +22,9 @@ Hace falta Node.js 20.19 o posterior.
 
 ```bash
 npm install            # instala las dependencias
-npm run dev            # servidor local en http://localhost:5173/potes-tracker/
-npm run build          # comprueba los tipos y compila en dist/
+npm run rutas          # prepara las rutas (data/ → public/data/rutas.procesadas.json)
+npm run dev            # prepara las rutas y abre http://localhost:5173/potes-tracker/
+npm run build          # prepara las rutas, comprueba los tipos y compila en dist/
 npm test               # pruebas unitarias (Vitest)
 npx playwright install chromium   # solo la primera vez
 npm run test:e2e       # pruebas en navegador, en móvil y en PC (necesitan conexión)
@@ -33,7 +34,7 @@ Las pruebas en navegador compilan la app, la sirven con `vite preview` y guardan
 
 ## Despliegue
 
-Cada push a `main` ejecuta el workflow `.github/workflows/desplegar.yml`: instala, pasa las pruebas unitarias, compila y publica `dist/` en GitHub Pages.
+Cada push a `main` ejecuta el workflow `.github/workflows/desplegar.yml`: instala, pasa las pruebas unitarias, prepara las rutas, compila y publica `dist/` en GitHub Pages. El archivo `public/data/rutas.procesadas.json` se genera siempre a partir de `data/` y no se sube al repositorio.
 
 Configuración necesaria en GitHub, una sola vez: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
@@ -55,12 +56,30 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 
 Las rutas no se añaden desde la app: se cargan en el proyecto y se publican. Lo más fácil es pedírselo a Claude Code en esta carpeta, por ejemplo: «Añade esta ruta: /ruta/al/archivo.gpx, se llama Subida a Peña Oviedo».
 
-Los pasos que se siguen (el script de preparación llega en la fase 2):
+A mano:
 
-1. Copiar el GPX a `data/gpx/`.
-2. Añadir su entrada en `data/rutas.json` (nombre, color y, si se conocen, logística, dificultad, época y notas).
-3. Ejecutar el script de preparación.
-4. Comprobar la ruta en el navegador y publicar (commit y push a `main`).
+1. Copia el GPX a `data/gpx/` (Garmin Connect → actividad → engranaje → «Exportar a GPX»).
+2. Añade su entrada en `data/rutas.json`:
+   ```json
+   {
+     "id": "subida-pena-oviedo",
+     "nombre": "Subida a Peña Oviedo",
+     "gpx": ["activity_123456789.gpx"],
+     "color": "#2f9e44",
+     "tipo": "circular"
+   }
+   ```
+   - `id`: minúsculas, sin tildes, con guiones. No se puede repetir.
+   - `color`: que se distinga de las demás rutas.
+   - Opcionales: `tipo` (`circular`, `ida-y-vuelta`, `lineal`), `dificultad` (`fácil`, `media`, `difícil`), `epoca`, `logistica` y `notas` (formato en `CLAUDE.md`, sección 4). Si no se conocen, no se ponen: no hay que inventarlos.
+3. Ejecuta `npm run rutas`. Comprueba el fichero, limpia el GPX y muestra la distancia, el desnivel y los tiempos. Si algo está mal, dice qué ruta y qué campo.
+4. Compruébala con `npm run dev` y publica (commit y **Push origin** en GitHub Desktop).
+
+### Cómo se limpian los GPX
+
+El módulo `src/gpx` quita los puntos imposibles (más de 8 m/s), parte la ruta en tramos cuando hay un salto de más de 500 m sin puntos (teleférico, coche), detecta las pausas de 5 min o más, calcula el tiempo en movimiento (más de 0,3 m/s de media en ±10 s), suaviza la altitud (mediana de 5 puntos) con histéresis de 3 m para el desnivel y simplifica el trazado (Douglas-Peucker, 4 m). Los parámetros están calibrados con los dos GPX de ejemplo; los tests (`npm test`) comprueban los valores de referencia del `CLAUDE.md`.
+
+Si un GPX trae varias versiones de la misma ruta en `gpx`, por ahora se usa la primera.
 
 ## Cómo actualizar las capas de montaña
 
