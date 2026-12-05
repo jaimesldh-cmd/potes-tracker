@@ -9,7 +9,11 @@ const CLAVE_CAPA = 'potes-tracker:capa-base';
 export interface MapaApp {
   mapa: L.Map;
   capas: CapaBase[];
-  control: L.Control.Layers;
+  /** Mapa base que se ve ahora. */
+  actual(): CapaBase;
+  /** Cambia el mapa base (desde «Tipo de mapa» del menú) y lo recuerda. */
+  elegir(id: string): void;
+  alCambiar(fn: () => void): void;
 }
 
 export function crearMapa(contenedor: HTMLElement): MapaApp {
@@ -21,38 +25,36 @@ export function crearMapa(contenedor: HTMLElement): MapaApp {
     attributionControl: false,
   });
 
+  // + y −: solo en PC (en el móvil se acerca con los dedos; lo oculta el CSS).
   L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
   const creditos = L.control
     .attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' })
     .addTo(mapa);
-  plegarCreditos(mapa, creditos.getContainer()!);
-  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(mapa);
 
   const capas = crearCapasBase();
   const guardada = leerCapaGuardada();
-  const inicial =
+  let actual =
     capas.find((c) => c.id === guardada) ?? capas.find((c) => c.id === CAPA_POR_DEFECTO) ?? capas[0];
 
   for (const c of capas) vigilarErrores(c);
-  inicial.capa.addTo(mapa);
+  actual.capa.addTo(mapa);
+  const enseñarCreditos = creditosFugaces(creditos.getContainer()!);
 
-  const selector: Record<string, L.Layer> = {};
-  for (const c of capas) selector[c.nombre] = c.capa;
-  const control = L.control.layers(selector, undefined, { position: 'topright' }).addTo(mapa);
-  const boton = control.getContainer()?.querySelector<HTMLElement>('.leaflet-control-layers-toggle');
-  if (boton) {
-    boton.title = 'Mapas';
-    boton.setAttribute('aria-label', 'Cambiar de mapa');
-  }
-
-  mapa.on('baselayerchange', (e: L.LayersControlEvent) => {
-    const elegida = capas.find((c) => c.capa === e.layer);
-    if (elegida) guardarCapa(elegida.id);
-  });
+  const oyentes: (() => void)[] = [];
+  const elegir = (id: string) => {
+    const nueva = capas.find((c) => c.id === id);
+    if (!nueva || nueva === actual) return;
+    mapa.removeLayer(actual.capa);
+    nueva.capa.addTo(mapa);
+    actual = nueva;
+    guardarCapa(id);
+    enseñarCreditos();
+    for (const fn of oyentes) fn();
+  };
 
   anadirHotel(mapa);
 
-  return { mapa, capas, control };
+  return { mapa, capas, actual: () => actual, elegir, alCambiar: (fn) => oyentes.push(fn) };
 }
 
 /**
@@ -76,7 +78,7 @@ function vigilarErrores({ nombre, capa }: CapaBase): void {
       mostrarAviso(
         sinRed
           ? `Sin conexión: el mapa «${nombre}» no se puede cargar.`
-          : `El mapa «${nombre}» no está cargando bien. Prueba otro en el selector de capas.`,
+          : `El mapa «${nombre}» no está cargando bien. Prueba otro en el menú ☰, «Tipo de mapa».`,
       );
     }
   });
@@ -99,30 +101,18 @@ function guardarCapa(id: string): void {
 }
 
 /**
- * Créditos de los mapas (obligatorios por las licencias del IGN y de OpenStreetMap) en
- * un botón «ⓘ». Al abrir la app se ven unos segundos y se pliegan solos o al mover el
- * mapa; tocando el botón se vuelven a ver.
+ * Créditos de los mapas (obligatorios por las licencias del IGN, Esri y OpenStreetMap):
+ * se ven unos segundos al abrir la app y al cambiar de mapa, y luego desaparecen para
+ * no estorbar. Siempre están en el menú, en «Tipo de mapa».
  */
-function plegarCreditos(mapa: L.Map, contenedor: HTMLElement): void {
+function creditosFugaces(contenedor: HTMLElement): () => void {
   contenedor.classList.add('creditos');
-  const boton = document.createElement('button');
-  boton.type = 'button';
-  boton.className = 'creditos__boton';
-  boton.textContent = 'i';
-  contenedor.prepend(boton);
-  // Leaflet reescribe el contenido al cambiar de mapa: se vuelve a poner el botón.
-  new MutationObserver(() => {
-    if (contenedor.firstChild !== boton) contenedor.prepend(boton);
-  }).observe(contenedor, { childList: true });
-  const fijar = (plegado: boolean) => {
-    contenedor.classList.toggle('creditos--plegado', plegado);
-    boton.setAttribute('aria-expanded', String(!plegado));
-    boton.setAttribute('aria-label', plegado ? 'Ver créditos del mapa' : 'Ocultar créditos del mapa');
+  let temporizador = 0;
+  const enseñar = () => {
+    contenedor.classList.remove('creditos--oculto');
+    clearTimeout(temporizador);
+    temporizador = window.setTimeout(() => contenedor.classList.add('creditos--oculto'), 6000);
   };
-  fijar(false);
-  L.DomEvent.disableClickPropagation(contenedor);
-  boton.addEventListener('click', () => fijar(!contenedor.classList.contains('creditos--plegado')));
-  const plegar = () => fijar(true);
-  setTimeout(plegar, 5000);
-  mapa.once('dragstart', plegar);
+  enseñar();
+  return enseñar;
 }

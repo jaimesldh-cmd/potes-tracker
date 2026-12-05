@@ -13,6 +13,8 @@ import { mostrarAviso } from './ui/avisos';
 import { Ficha } from './ui/ficha';
 import { ListaRutas, pintarErrorRutas } from './ui/lista-rutas';
 import { construirVerEnMapa } from './ui/ver-en-mapa';
+import { construirTipoMapa } from './ui/tipo-mapa';
+import { ajustarAltoPantalla } from './ui/pantalla';
 import { Carrusel } from './ui/carrusel';
 import { construirSinConexion } from './ui/sin-conexion';
 import { registerSW } from 'virtual:pwa-register';
@@ -22,8 +24,10 @@ import { Gps } from './seguimiento/gps';
 import { RutaIniciada } from './seguimiento/ruta-iniciada';
 import { RITMO_POR_DEFECTO, calcularRitmo, type Ritmo } from './seguimiento/ritmo';
 
-const { mapa, control, capas: capasBase } = crearMapa(document.getElementById('mapa')!);
-const capasMontana = new CapasMontana(mapa, control);
+ajustarAltoPantalla();
+const mapas = crearMapa(document.getElementById('mapa')!);
+const { mapa, capas: capasBase } = mapas;
+const capasMontana = new CapasMontana(mapa);
 const panel = crearPanel(document.getElementById('panel')!, () => mapa.invalidateSize());
 const estado = new Estado();
 const capaRutas = new CapaRutas(mapa, estado);
@@ -56,6 +60,7 @@ const rutaIniciada = new RutaIniciada({
   alIniciar: () => panel.cerrar(),
   abrirFicha: () => panel.mostrarFicha(true),
 });
+construirTipoMapa(panel.seccionMapa, mapas);
 construirVerEnMapa(panel.seccionVer, capasMontana);
 construirSinConexion(panel.seccionSinConexion, mapa, capasBase);
 

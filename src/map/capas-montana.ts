@@ -4,7 +4,7 @@ import { CAPAS, type ArchivoCapas, type IdCapa, type Sitio } from '../capas/tipo
 
 /**
  * Capas de montaña de OpenStreetMap: pueblos, refugios, agua, aparcamientos,
- * miradores, remontes y cumbres. Cada una se activa desde el selector de capas y la
+ * miradores, remontes y cumbres. Cada una se activa desde «Qué ver en el mapa» y la
  * elección se recuerda. Iconos en SVG, sin imágenes remotas.
  */
 
@@ -45,27 +45,18 @@ export class CapasMontana {
   private datos: ArchivoCapas | null = null;
   private oyentes: (() => void)[] = [];
 
-  constructor(
-    private readonly mapa: L.Map,
-    private readonly control: L.Control.Layers,
-  ) {
+  constructor(private readonly mapa: L.Map) {
     const pPueblos = mapa.createPane(PANEL_PUEBLOS);
     pPueblos.style.zIndex = '440'; // debajo de las rutas
     pPueblos.style.pointerEvents = 'none';
     mapa.createPane(PANEL_SITIOS).style.zIndex = '605';
 
     const activas = leerActivas();
-    for (const { id, nombre } of CAPAS) {
+    for (const { id } of CAPAS) {
       const grupo = L.layerGroup([], { attribution: OSM });
       this.grupos.set(id, grupo);
-      this.control.addOverlay(grupo, `${muestra(id)} ${nombre}`);
       if (activas.has(id)) grupo.addTo(mapa);
     }
-
-    mapa.on('overlayadd overlayremove', () => {
-      this.guardar();
-      this.avisar();
-    });
     const ajustarZoom = () => {
       const z = mapa.getZoom();
       for (const u of UMBRALES) mapa.getContainer().classList.toggle(`menos-${u}`, z < u);
@@ -79,7 +70,7 @@ export class CapasMontana {
     return !!g && this.mapa.hasLayer(g);
   }
 
-  /** Enseña u oculta una capa (lo mismo que su casilla del selector del mapa). */
+  /** Enseña u oculta una capa. */
   fijar(id: IdCapa, activa: boolean): void {
     const g = this.grupos.get(id);
     if (!g || activa === this.mapa.hasLayer(g)) return;
@@ -117,7 +108,7 @@ export class CapasMontana {
   abrir(capa: IdCapa, id: string): void {
     const grupo = this.grupos.get(capa);
     if (!grupo) return;
-    if (!this.mapa.hasLayer(grupo)) grupo.addTo(this.mapa);
+    this.fijar(capa, true);
     grupo.eachLayer((l) => {
       if ((l as L.Marker & { idSitio?: string }).idSitio === id && l instanceof L.Marker) {
         this.mapa.setView(l.getLatLng(), Math.max(this.mapa.getZoom(), 15));
@@ -212,7 +203,7 @@ function popup(capa: IdCapa, s: Sitio): HTMLElement {
   return div;
 }
 
-/** Icono pequeño para la leyenda del selector de capas. */
+/** Icono pequeño para «Qué ver en el mapa». */
 export function muestra(id: IdCapa): string {
   if (id === 'pueblos') return '<span class="muestra-capa muestra-capa--pueblos" aria-hidden="true">Aa</span>';
   const { color, svg } = SIMBOLOS[id];

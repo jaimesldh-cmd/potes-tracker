@@ -19,16 +19,15 @@ async function esperarTeselas(page: Page, fragmentoUrl: string) {
     .toBeGreaterThan(3);
 }
 
-/** Abre el selector de mapas si está plegado (en PC se queda abierto al pasar el ratón). */
+/** Abre «Tipo de mapa» en el menú (en móvil, abriendo antes el menú ☰). */
 async function abrirSelector(page: Page) {
-  const abierto = page.locator('.leaflet-control-layers-expanded');
-  if ((await abierto.count()) > 0) return;
-  // En PC se despliega al pasar el ratón; en móvil, al tocar el botón.
-  await page.locator('.leaflet-control-layers').hover();
-  if ((await abierto.count()) === 0) {
-    await page.getByRole('button', { name: 'Cambiar de mapa' }).click({ timeout: 5_000 });
+  const panel = page.locator('#panel');
+  if (!(await panel.evaluate((e) => e.classList.contains('panel--abierto'))) && (await page.getByRole('button', { name: 'Abrir el menú' }).isVisible())) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
   }
-  await expect(abierto).toHaveCount(1);
+  const d = page.locator('details[data-plegable="mapa"]');
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').click();
+  await expect(page.getByRole('radio', { name: 'Satélite (Esri)' })).toBeVisible();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -61,7 +60,7 @@ test('carga el mapa con satélite PNOA y el Hotel del Oso', async ({ page }, inf
   expect(errores).toEqual([]);
 });
 
-test('el selector cambia entre los cinco mapas y recuerda la elección', async ({ page }) => {
+test('«Tipo de mapa» cambia entre los cinco mapas, enseña los créditos y recuerda la elección', async ({ page }) => {
   test.setTimeout(150_000);
   await page.goto('./');
   const capas: [string, string, string][] = [
@@ -77,6 +76,7 @@ test('el selector cambia entre los cinco mapas y recuerda la elección', async (
       await page.getByRole('radio', { name: nombre }).click({ timeout: 10_000 });
       await esperarTeselas(page, url);
       await expect(page.locator('.leaflet-control-attribution')).toContainText(atribucion);
+      await expect(page.locator('.tipo-mapa__creditos')).toContainText(atribucion);
     });
   }
 
@@ -124,11 +124,8 @@ test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({
     await page.getByRole('button', { name: 'Abrir el menú' }).click();
     await page.getByRole('button', { name: 'Volver al mapa' }).click();
     await expect(contenido).toBeHidden();
-    // Sin + / −: se acerca con los dedos. La escala y la «i», abajo del todo, bajo las tarjetas.
+    // Sin + / −: se acerca con los dedos.
     await expect(page.getByRole('button', { name: 'Acercar' })).toBeHidden();
-    const escala = (await page.locator('.leaflet-control-scale').boundingBox())!;
-    const tarjeta = (await page.locator('.carrusel__tarjeta').first().boundingBox())!;
-    expect(escala.y).toBeGreaterThan(tarjeta.y + tarjeta.height - 2);
     // El «atrás» del móvil también lo cierra.
     await menu.click();
     await expect(contenido).toBeVisible();
@@ -143,17 +140,16 @@ test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({
     await expect(page.getByRole('button', { name: 'Abrir el menú' })).toBeHidden();
   }
 
-  // Los créditos del mapa se pliegan en un botón «i» y se pueden volver a ver.
+  // Sin escala, sin botón de capas y sin «i»: los créditos se ven al abrir y se van solos.
+  await expect(page.locator('.leaflet-control-scale')).toHaveCount(0);
+  await expect(page.locator('.leaflet-control-layers')).toHaveCount(0);
   const creditos = page.locator('.leaflet-control-attribution');
   await expect(creditos).toContainText('OpenStreetMap');
-  await page.evaluate(() => window.potesTracker!.mapa.fire('dragstart'));
-  await expect(creditos).toHaveClass(/creditos--plegado/);
-  await page.getByRole('button', { name: 'Ver créditos del mapa' }).click();
-  await expect(creditos).not.toHaveClass(/creditos--plegado/);
+  await expect(creditos).toHaveClass(/creditos--oculto/, { timeout: 10_000 });
+  await expect(creditos).toBeHidden();
 
-  // Los botones del mapa miden al menos 44 px (en PC, el de capas, antes de pasar el ratón).
-  await page.mouse.move(0, 0);
-  const botones = info.project.name === 'pc' ? ['Acercar', 'Alejar', 'Cambiar de mapa'] : ['Cambiar de mapa', 'Dónde estoy'];
+  // Los botones del mapa miden al menos 44 px.
+  const botones = info.project.name === 'pc' ? ['Acercar', 'Alejar', 'Dónde estoy'] : ['Dónde estoy'];
   for (const nombre of botones) {
     const b = await page.getByRole('button', { name: nombre }).boundingBox();
     expect(b!.width).toBeGreaterThanOrEqual(44);

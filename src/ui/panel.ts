@@ -3,7 +3,7 @@ import { NOMBRE_APP } from '../config';
 /**
  * Armazón del panel.
  * - En móvil se abre por encima del mapa: desde el botón ☰ como un cajón que entra por
- *   la izquierda (menú: rutas, qué ver, mapa sin conexión, cada uno plegable) o, al
+ *   la izquierda (menú: rutas, tipo de mapa, qué ver, mapa sin conexión, cada uno plegable) o, al
  *   tocar una ruta, su ficha a pantalla completa desde abajo.
  *   El gesto o botón «atrás» del móvil lo cierra.
  * - En PC es un panel lateral fijo a la izquierda, siempre a la vista.
@@ -12,11 +12,13 @@ import { NOMBRE_APP } from '../config';
 const CONSULTA_PC = '(min-width: 900px)';
 const CLAVE_SECCIONES = 'potes-tracker:secciones';
 /** Abiertas la primera vez: solo las rutas. */
-const SECCIONES_POR_DEFECTO: Record<string, boolean> = { rutas: true, ver: false, 'sin-conexion': false };
+const SECCIONES_POR_DEFECTO: Record<string, boolean> = { rutas: true, mapa: false, ver: false, 'sin-conexion': false };
 
 export interface Panel {
   elemento: HTMLElement;
   seccionRutas: HTMLElement;
+  /** «Tipo de mapa»: satélite, topográfico… */
+  seccionMapa: HTMLElement;
   /** «Qué ver en el mapa»: interruptores de las capas. */
   seccionVer: HTMLElement;
   /** «Mapa sin conexión»: descargas e instalar la app. */
@@ -44,6 +46,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     <div class="panel__contenido">
       <div data-vista="lista">
         ${seccion('rutas', 'Rutas')}
+        ${seccion('mapa', 'Tipo de mapa')}
         ${seccion('ver', 'Qué ver en el mapa')}
         ${seccion('sin-conexion', 'Mapa sin conexión')}
       </div>
@@ -161,6 +164,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   return {
     elemento,
     seccionRutas: q('[data-seccion="rutas"]'),
+    seccionMapa: q('[data-seccion="mapa"]'),
     seccionVer: q('[data-seccion="ver"]'),
     seccionSinConexion: q('[data-seccion="sin-conexion"]'),
     ficha,

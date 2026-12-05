@@ -45,12 +45,34 @@ body {
 }
 
 /*
- * iOS 26 tiene fallos con la app instalada y deja a veces una franja sin pintar abajo
- * (WebKit 301994, 301108). Si sale, que sea del verde de la app y no blanca.
+ * iOS 26 tiene fallos con la app instalada y a veces deja una franja sin pintar abajo
+ * (WebKit 301994, 301108). Con la app instalada, el mapa toma el alto real de la
+ * pantalla (pantalla.ts); por si aun así queda algo, el fondo es del verde de la app.
  */
 html,
 body {
   background: var(--verde-oscuro);
+}
+
+.app-ios #mapa {
+  bottom: auto;
+  height: max(100%, var(--alto-pantalla, 100%));
+}
+
+/*
+ * Debajo de la hora y la batería, una franja lisa del verde de la app: iOS 26 difumina
+ * lo que pase por ahí y el mapa se veía borroso.
+ */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: var(--verde-oscuro);
+  z-index: 2000;
+  pointer-events: none;
 }
 
 /* En el móvil sobran el + y −: se acerca con los dedos. */
@@ -58,7 +80,7 @@ body {
   display: none;
 }
 
-/* Escala y créditos, abajo del todo, debajo de las tarjetas. */
+/* Créditos de los mapas: abajo a la derecha, unos segundos y desaparecen. */
 #mapa .leaflet-bottom {
   bottom: env(safe-area-inset-bottom);
 }
@@ -247,8 +269,7 @@ body {
   right: 0;
   bottom: 0;
   z-index: 900;
-  /* Debajo queda sitio para la escala y la «i» de los créditos. */
-  padding-bottom: calc(env(safe-area-inset-bottom) + 38px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
   pointer-events: none;
 }
 
@@ -390,81 +411,36 @@ body {
   color: var(--texto);
 }
 
-.leaflet-touch .leaflet-control-layers-toggle,
-.leaflet-control-layers-toggle {
-  width: var(--tactil);
-  height: var(--tactil);
-}
-
-.leaflet-control-layers-expanded {
-  padding: 8px 12px;
-  font-size: 1rem;
-}
-
-.leaflet-control-layers-base label {
-  display: flex;
-  align-items: center;
-  min-height: var(--tactil);
-}
-
-.leaflet-control-layers-base input {
-  width: 20px;
-  height: 20px;
-  margin: 0 8px 0 0;
-}
-
 .leaflet-control-attribution {
   font-size: 11px;
 }
 
-/* Créditos plegables en un botón «i». */
+/* Créditos: se ven unos segundos y se van (siempre están en el menú, «Tipo de mapa»). */
 .leaflet-control-attribution.creditos {
   max-width: calc(100vw - 20px);
   margin: 0 6px 6px 0;
-  padding: 2px 8px 2px 2px;
-  border-radius: 14px;
+  padding: 2px 8px;
+  border-radius: 12px;
   background: rgb(255 255 255 / 0.85);
-  line-height: 24px;
+  line-height: 20px;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s linear 0s;
 }
 
-.creditos__boton {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: middle;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: rgb(28 31 29 / 0.75);
-  color: #fff;
-  font: italic 700 14px/24px Georgia, serif;
-  cursor: pointer;
+.leaflet-control-attribution.creditos--oculto {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.6s ease,
+    visibility 0s linear 0.6s;
 }
 
-/* Zona táctil de 44 px sin agrandar el círculo. */
-.creditos__boton {
-  position: relative;
-}
-
-.creditos__boton::after {
-  content: '';
-  position: absolute;
-  inset: -10px;
-}
-
-.leaflet-control-attribution.creditos--plegado {
-  padding: 2px;
-  background: transparent;
-  font-size: 0;
-}
-
-.creditos--plegado > :not(.creditos__boton) {
-  display: none;
-}
-
-.creditos--plegado .creditos__boton {
-  margin-right: 0;
+/* Con las tarjetas abajo, los créditos salen por encima de ellas. */
+@media (max-width: 899px) {
+  #mapa .leaflet-bottom.leaflet-right {
+    bottom: calc(var(--alto-carrusel, 0px) + 4px);
+  }
 }
 
 /* Los botones de arriba, por debajo de la hora y la batería (iPhone con la app instalada). */
@@ -969,24 +945,6 @@ body {
   background: #495057;
   border-radius: 4px;
   line-height: 18px;
-}
-
-.leaflet-control-layers-overlays label {
-  display: flex;
-  align-items: center;
-  min-height: var(--tactil);
-}
-
-.leaflet-control-layers-overlays input {
-  width: 20px;
-  height: 20px;
-  margin: 0 8px 0 0;
-}
-
-/* El selector, con muchas opciones, no debe salirse de la pantalla en móvil. */
-.leaflet-control-layers-expanded {
-  max-height: calc(100dvh - var(--alto-carrusel, 0px) - 140px);
-  overflow-y: auto;
 }
 
 /* ---------- Ficha: lugares, logística y «En esta ruta» ---------- */
@@ -1495,4 +1453,32 @@ body {
   .con-ruta-iniciada .sin-conexion {
     left: calc(var(--ancho-panel-pc) + 12px);
   }
+}
+
+/* ---------- «Tipo de mapa» en el menú ---------- */
+
+.tipo-mapa {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tipo-mapa__opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--borde);
+  cursor: pointer;
+}
+
+.tipo-mapa__opcion input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--verde-oscuro);
+}
+
+.tipo-mapa__creditos a {
+  color: inherit;
 }

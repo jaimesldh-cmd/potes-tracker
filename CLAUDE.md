@@ -157,7 +157,7 @@ Hay rutas en las que solo se baja (en la captura del prototipo de Manuel hay una
 
 ### 6.2 Capas de montaña
 
-Cada capa se activa y desactiva desde el selector y, a petición del usuario (5 dic 2026), también desde un apartado visible del panel, **«Qué ver en el mapa»**, con un interruptor por capa. Los dos van a la par y la elección se recuerda. Cada capa tiene su propio icono (sin imágenes remotas: SVG o divIcon):
+Cada capa se activa y desactiva desde un apartado del menú, **«Qué ver en el mapa»**, con un interruptor por capa (pedido el 5 dic 2026). La elección se recuerda. El selector de capas de Leaflet sobre el mapa se quitó (también pedido el 5 dic 2026). Cada capa tiene su propio icono (sin imágenes remotas: SVG o divIcon):
 
 - **Refugios y cabañas:** `tourism=alpine_hut`, `tourism=wilderness_hut`, `amenity=shelter`. En el popup: nombre, altitud, si está guardado, teléfono o web si los hay.
 - **Fuentes y agua:** `amenity=drinking_water`, `natural=spring`, `amenity=fountain` con agua. Indicar si es potable (`drinking_water=yes/no`) cuando el dato exista y avisar de que no está garantizado.
@@ -229,7 +229,7 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
 - Icono de cámara en el mapa en el punto de cada foto y marca en el perfil de altitud (como las fuentes).
 - En la ficha, un apartado **«Fotos»**: galería ordenada por km y **agrupada por año** (2025, 2026…). Al abrir una: la foto grande, «km 6,3 · 1.349 m · 9 nov 2023» y quién la hizo si se sabe, y el mapa salta a ese punto.
 - **Mismo sitio, otros años**: al abrir una foto, enseñar las fotos de otros años hechas a menos de ~50 m. Es lo que da sentido al archivo a largo plazo.
-- **Las fotos son una capa más que se enciende y se apaga** (aclaración del usuario, 5 dic 2026), igual que pueblos y fuentes: interruptor «Fotos» en «Qué ver en el mapa» y en el selector del mapa. Puede haber miles de fotos, así que el mapa no se puede llenar: agrupar las cercanas en un solo icono con el número (p. ej. «12») que se abre al acercarse, y no enseñar ninguna si la capa está apagada. Lo esencial es **saber dónde se hizo cada foto** en la ruta y en el mapa.
+- **Las fotos son una capa más que se enciende y se apaga** (aclaración del usuario, 5 dic 2026), igual que pueblos y fuentes: interruptor «Fotos» en «Qué ver en el mapa». Puede haber miles de fotos, así que el mapa no se puede llenar: agrupar las cercanas en un solo icono con el número (p. ej. «12») que se abre al acercarse, y no enseñar ninguna si la capa está apagada. Lo esencial es **saber dónde se hizo cada foto** en la ruta y en el mapa.
 - **Fotos mientras se anda** (petición del usuario, 5 dic 2026): con la ruta iniciada (6.5), al acercarte a un sitio donde se hizo una foto otro año, te puede salir esa foto (aviso discreto con la miniatura, sin tapar el mapa; a ~30–50 m del punto). **Opcional**: solo si la capa de fotos está encendida, y con su propio interruptor para quitar los avisos.
 - **«Repetir la foto»** (curiosidad, **no obligatorio usarlo**): si un año apetece, desde una foto antigua se puede hacer otra igual en el mismo sitio y compararlas (antes / después con una barra deslizante). Es una opción de cada foto, nunca algo que la app pida. Forma sencilla: enseñar la antigua a pantalla completa como guía y emparejar la nueva por posición; la cámara con la antigua semitransparente encima, solo si la web lo permite bien.
 
@@ -245,8 +245,9 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
 ## 7. Diseño
 
 - **Pensada primero para el móvil**: mapa a pantalla completa con **tarjetas de las rutas abajo** que se pasan con el dedo (la del centro se destaca en el mapa; al tocarla se abre la ficha a pantalla completa) y un botón **☰** arriba a la izquierda para el menú (rutas, qué ver, mapa sin conexión). El «atrás» del móvil cierra la ficha o el menú. Lo eligió el usuario el 5 dic 2026: el panel inferior deslizable le parecía «cutre». En PC, panel lateral a la izquierda como en el prototipo.
-- Los créditos de los mapas (obligatorios por licencia) van plegados en un botón «i»: se ven unos segundos al abrir y al tocarlo.
-- Pedido el 5 dic 2026: en el móvil, sin botones + y − (zoom con los dedos); el menú ☰ sale **desde la izquierda** (cajón con velo oscuro; tocar fuera lo cierra) y dentro va en **apartados plegables** (`<details>`: Rutas abierto, Qué ver y Mapa sin conexión cerrados; se recuerda en localStorage `potes-tracker:secciones`). La escala («1 km») y la «i» van abajo del todo, **debajo de las tarjetas**.
+- Pedido el 5 dic 2026: en el móvil, sin botones + y − (zoom con los dedos); el menú ☰ sale **desde la izquierda** (cajón con velo oscuro; tocar fuera lo cierra) y dentro va en **apartados plegables** (`<details>`: Rutas abierto, Qué ver y Mapa sin conexión cerrados; se recuerda en localStorage `potes-tracker:secciones`). - Pedido el 5 dic 2026 (segunda tanda): fuera del mapa el botón de capas (el tipo de mapa se elige en el menú, apartado **«Tipo de mapa»**, con radios), la escala y la «i». Sobre el mapa solo quedan ☰ y «Dónde estoy» (+ y − solo en PC).
+- Créditos de los mapas (obligatorios por licencia: IGN CC BY 4.0, Esri, OSM): se ven unos 6 s al abrir la app y al cambiar de mapa, y luego desaparecen; siempre están escritos en «Tipo de mapa». No quitarlos del todo.
+- iPhone con la app instalada: franja lisa verde oscuro bajo la hora y la batería (iOS 26 difuminaba el mapa ahí) y el mapa toma el alto real de la pantalla (`src/ui/pantalla.ts`) por la franja de abajo. Sin probar aún en el iPhone del usuario.
 - iOS 26 tiene fallos de WebKit (301994, 301108) que pueden dejar una franja sin pintar abajo en la app instalada; el fondo de html/body es verde oscuro para que no se note.
 - Respetar las convenciones de Manuel: colores por ruta, halo blanco, bolitas verde y roja, ficha con ×.
 - Botones de 44 px como mínimo, que se usan con guantes y al sol: buen contraste.

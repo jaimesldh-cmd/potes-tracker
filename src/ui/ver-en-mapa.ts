@@ -3,7 +3,7 @@ import { muestra, type CapasMontana } from '../map/capas-montana';
 
 /**
  * «Qué ver en el mapa»: un interruptor por capa (pueblos, fuentes, refugios…).
- * Va a la par con las casillas del selector del mapa y la elección se recuerda.
+ * La elección se recuerda.
  */
 export function construirVerEnMapa(contenedor: HTMLElement, capas: CapasMontana): void {
   const ul = document.createElement('ul');
