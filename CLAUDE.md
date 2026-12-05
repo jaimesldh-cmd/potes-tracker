@@ -69,7 +69,7 @@ El script de preparación usa el módulo de procesado (ver sección 5) antes de 
 - **Leaflet** para el mapa, por continuidad con el prototipo. Para que funcione offline, la librería va empaquetada en el proyecto, no desde una CDN.
 - **PWA** con `vite-plugin-pwa` (Workbox): manifest, iconos y service worker.
 - **Hosting:** GitHub Pages, con despliegue automático por GitHub Actions al hacer push a `main`. Añadir `<meta name="robots" content="noindex">`: es una app para el grupo, no para buscadores.
-- **Herramientas de desarrollo** aprobadas: Vitest (tests), Playwright (pruebas en navegador), tsx (scripts) y @types/node.
+- **Herramientas de desarrollo** aprobadas: Vitest (tests), Playwright (pruebas en navegador), tsx (scripts), @types/node, y para la PWA `vite-plugin-pwa` con sus módulos de Workbox (`workbox-window`, `-precaching`, `-routing`, `-strategies`, `-expiration`, `-cacheable-response`, `-core`).
 - Pide confirmación antes de añadir dependencias que no estén en esta lista.
 
 Estructura orientativa:
@@ -185,6 +185,7 @@ En gran parte de Picos no hay cobertura. Objetivo: que la app sea útil en plena
 
 - La app, las rutas y las capas de montaña se guardan en caché al instalarla.
 - Las teselas que se ven con conexión se guardan en caché (cache-first).
+- Hecho así (fase 5): service worker propio (`src/sw.ts`, injectManifest). Las teselas se piden con CORS (todos los servidores lo permiten) para no guardar respuestas opacas, que ocupan mucho más. El mapa descargado va en una caché aparte que no caduca; sin conexión, los mapas descargados no piden zoom por encima de 15 (se amplían las de 15).
 - Botón **«Descargar mapa de Picos»**: descarga una capa (preferiblemente topográfico IGN) para la caja de la zona entre zoom 10 y 15. Antes de empezar muestra cuántas teselas y MB son, con barra de progreso, descarga con pocas peticiones a la vez, se puede cancelar y permite borrar lo descargado. Respeta las condiciones del proveedor: no hacer descargas masivas de los servidores de OpenStreetMap (su política lo prohíbe expresamente) ni de OpenTopoMap.
 - Pedir almacenamiento persistente (`navigator.storage.persist()`) y mostrar cuánto ocupa.
 - Indicador visible de «Sin conexión · usando mapa guardado».
@@ -257,7 +258,7 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 2. **Módulo GPX y rutas:** parser, limpieza, tests con los valores de la sección 5, script de preparación y las dos rutas de ejemplo dibujadas. *(Hecha)*
 3. **Todo lo del prototipo de Manuel** (sección 1.1), con la lista, la ficha, el perfil y el punto que se mueve en el mapa. *(Hecha)*
 4. **Logística y capas de montaña** (6.1, 6.2, 6.3), con pueblos y el panel «Qué ver en el mapa». *(Hecha)*
-5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable.
+5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable. *(Hecha)* Pendiente: probarla en un móvil de verdad en la montaña.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
 7. **Características y fotos (obligatoria)** (6.6, 6.7), con las fotos como capa que se enciende y se apaga, y como opciones las fotos al pasar por su sitio y «Repetir la foto»: cuando el usuario traiga la lista de características acordada con el grupo y decida dónde guardar las fotos. Las fotos por la opción A se pueden adelantar a la fase 6 si el usuario quiere.
 

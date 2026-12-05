@@ -12,6 +12,9 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4173/potes-tracker/',
     locale: 'es-ES',
+    // Sin service worker, salvo en las pruebas de «sin conexión» (offline.spec.ts):
+    // si no, sirve sus copias y las pruebas no ven los cambios que simulan.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'movil', use: { ...devices['Pixel 7'] } },

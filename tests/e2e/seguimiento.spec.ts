@@ -1,0 +1,106 @@
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+
+/** Fase 5: «Dónde estoy» e «Iniciar ruta», con el GPS simulado. */
+
+async function abrirPanel(page: Page, info: TestInfo) {
+  if (info.project.name === 'movil' && (await page.locator('#panel').getAttribute('data-altura')) === 'recogido') {
+    await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  }
+}
+
+/** Punto de la ruta a una fracción de su recorrido. */
+async function puntoDeRuta(page: Page, fraccion: number) {
+  return page.evaluate((f) => {
+    const puntos = window.potesTracker!.estado.ruta('fuente-de-cosgaya')!.tramos.flat();
+    const p = puntos[Math.floor(puntos.length * f)];
+    return { latitude: p[0], longitude: p[1] };
+  }, fraccion);
+}
+
+const errores = new WeakMap<Page, string[]>();
+
+test.beforeEach(async ({ page, context }) => {
+  const lista: string[] = [];
+  errores.set(page, lista);
+  page.on('console', (m) => m.type() === 'error' && lista.push(m.text()));
+  page.on('pageerror', (e) => lista.push(e.message));
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 43.11517, longitude: -4.72899, accuracy: 10 });
+  await page.goto('./');
+  await expect(page.locator('.leaflet-rutas-pane path').first()).toBeAttached();
+});
+
+test.afterEach(async ({ page }) => {
+  expect(errores.get(page)).toEqual([]);
+});
+
+test('«Dónde estoy» enseña tu posición y se apaga', async ({ page }) => {
+  const boton = page.getByRole('button', { name: 'Dónde estoy' });
+  await boton.click();
+  await expect(page.locator('.leaflet-posicion-pane .posicion__punto')).toHaveCount(1);
+  await expect(page.locator('.control-ubicacion__boton')).toHaveAttribute('aria-pressed', 'true');
+  const centro = await page.evaluate(() => window.potesTracker!.mapa.getCenter());
+  expect(centro.lat).toBeCloseTo(43.11517, 3);
+
+  await page.getByRole('button', { name: 'Dejar de usar la ubicación' }).click();
+  await expect(page.locator('.posicion__punto')).toHaveCount(0);
+});
+
+test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras recargar y terminar', async ({ page, context }, info) => {
+  await context.setGeolocation({ ...(await puntoDeRuta(page, 0.35)), accuracy: 10 });
+  await abrirPanel(page, info);
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Iniciar ruta' }).click();
+
+  const tarjeta = page.getByRole('region', { name: 'Ruta iniciada' });
+  await expect(tarjeta).toBeVisible();
+  await expect(tarjeta).toContainText('Fuente Dé → Cosgaya');
+  for (const t of ['Hecho', 'Quedan', 'Desnivel que queda', 'Andando', 'Próximo:']) await expect(tarjeta).toContainText(t);
+  const hecho = Number((await tarjeta.locator('dd').first().textContent())!.replace(' km', '').replace(',', '.'));
+  expect(hecho).toBeGreaterThan(2);
+  expect(hecho).toBeLessThan(8);
+  if (info.project.name === 'movil') await expect(page.locator('#panel')).toHaveAttribute('data-altura', 'recogido');
+  await page.screenshot({ path: `tests/capturas/${info.project.name}-ruta-iniciada.png` });
+
+  // Te sales del camino: unos 300 m al este.
+  const p = await puntoDeRuta(page, 0.35);
+  await context.setGeolocation({ latitude: p.latitude, longitude: p.longitude + 0.0037, accuracy: 10 });
+  await expect(tarjeta).toContainText(/Te has alejado \d+ m del camino/);
+  await expect(tarjeta).toHaveClass(/seguimiento--fuera/);
+
+  // Si el móvil recarga la página, la ruta sigue iniciada.
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeVisible();
+
+  await page.getByRole('region', { name: 'Ruta iniciada' }).getByRole('button', { name: 'Terminar' }).click();
+  await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeHidden();
+  await expect(page.locator('.posicion__punto')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.lista-rutas__fila').first()).toBeAttached();
+  await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeHidden();
+});
+
+test('lejos de la ruta dice a cuánto está el inicio', async ({ page, context }, info) => {
+  await context.setGeolocation({ latitude: 43.3, longitude: -4.6, accuracy: 10 });
+  await abrirPanel(page, info);
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Iniciar ruta' }).click();
+  await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toContainText(/Estás a \d+,\d km del inicio/);
+  // En la ficha el botón pasa a «Terminar ruta».
+  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
+  await page.getByRole('button', { name: 'Terminar ruta' }).click();
+  await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Iniciar ruta' })).toBeVisible();
+});
+
+test('sin permiso de ubicación lo dice y deja reintentar', async ({ page, context }, info) => {
+  await context.clearPermissions();
+  await abrirPanel(page, info);
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Iniciar ruta' }).click();
+  const tarjeta = page.getByRole('region', { name: 'Ruta iniciada' });
+  await expect(tarjeta).toContainText('El GPS está apagado o sin permiso.');
+  await context.grantPermissions(['geolocation']);
+  await page.getByRole('button', { name: 'Dónde estoy' }).click();
+  await expect(tarjeta).toContainText('Hecho');
+});

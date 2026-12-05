@@ -10,6 +10,7 @@ import { Perfil, type MarcaPerfil } from './perfil';
 /**
  * Ficha de la ruta seleccionada:
  * - nombre, de dónde sale y adónde llega, y una × para cerrarla y deseleccionar;
+ * - «Iniciar ruta», bien visible, para seguirla con el GPS;
  * - datos: fecha, longitud, desnivel, tiempos, altitud y, en las lineales, la
  *   distancia en línea recta entre inicio y final;
  * - «Cómo se hace» (logística), si hay datos;
@@ -25,6 +26,10 @@ export interface DependenciasFicha {
   sitio: (capa: IdCapa, id: string) => Sitio | undefined;
   /** Enseña un sitio en el mapa. */
   abrirSitio: (capa: IdCapa, id: string) => void;
+  /** «Iniciar ruta» / «Terminar ruta». */
+  rutaIniciada: () => string | null;
+  iniciarRuta: (id: string) => void;
+  terminarRuta: () => void;
 }
 
 const COLOR_CAPA: Record<SitioEnRuta['capa'], string> = { agua: '#1c7ed6', refugios: '#7a3e1d' };
@@ -48,6 +53,7 @@ export class Ficha {
         </div>
         <button type="button" class="ficha__cerrar" aria-label="Cerrar la ficha">×</button>
       </header>
+      <button type="button" class="boton boton--principal boton--grande ficha__iniciar" data-accion="iniciar"></button>
       <dl class="ficha__datos"></dl>
       <section class="ficha__bloque" data-bloque="logistica" hidden>
         <h3 class="ficha__subtitulo">Cómo se hace</h3>
@@ -56,7 +62,7 @@ export class Ficha {
       <div class="ficha__perfil" aria-label="Perfil de altitud"></div>
       <div class="ficha__acciones">
         <details class="ir-a" data-destino="inicio">
-          <summary class="boton boton--principal">Ir al inicio</summary>
+          <summary class="boton">Ir al inicio</summary>
           <p class="ir-a__destino"></p>
           <ul class="ir-a__opciones"></ul>
         </details>
@@ -78,6 +84,11 @@ export class Ficha {
     contenedor.querySelector('[data-accion="solo-esta"]')!.addEventListener('click', () => {
       if (this.mostrada) this.estado.soloEsta(this.mostrada);
     });
+    contenedor.querySelector('[data-accion="iniciar"]')!.addEventListener('click', () => {
+      if (!this.mostrada) return;
+      if (dep.rutaIniciada() === this.mostrada) dep.terminarRuta();
+      else dep.iniciarRuta(this.mostrada);
+    });
     contenedor.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.estado.seleccionar(null);
     });
@@ -95,6 +106,7 @@ export class Ficha {
     this.actualizarSoloEsta(ruta);
     if (this.mostrada === ruta.id) return false;
     this.mostrada = ruta.id;
+    this.refrescarIniciar();
 
     const c = this.contenedor;
     c.querySelector<HTMLElement>('.ficha__color')!.style.background = ruta.color;
@@ -119,6 +131,15 @@ export class Ficha {
       this.pintarEnRuta(ruta);
       this.perfil.mostrar(ruta, this.marcasPerfil(ruta));
     }
+  }
+
+  /** Pone «Iniciar ruta» o «Terminar ruta» según esté iniciada esta ruta. */
+  refrescarIniciar(): void {
+    const boton = this.contenedor.querySelector<HTMLButtonElement>('[data-accion="iniciar"]')!;
+    const iniciada = this.mostrada !== null && this.dep.rutaIniciada() === this.mostrada;
+    boton.textContent = iniciada ? 'Terminar ruta' : 'Iniciar ruta';
+    boton.classList.toggle('boton--principal', !iniciada);
+    boton.classList.toggle('boton--peligro', iniciada);
   }
 
   olvidar(): void {

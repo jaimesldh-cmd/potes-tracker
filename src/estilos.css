@@ -350,6 +350,11 @@ body {
 
 /* ---------- Botones ---------- */
 
+/* Lo oculto se oculta siempre, aunque su clase le dé otro display. */
+[hidden] {
+  display: none !important;
+}
+
 .boton {
   display: inline-flex;
   align-items: center;
@@ -936,4 +941,222 @@ body {
 .interruptor:focus-visible {
   outline: 3px solid var(--verde-oscuro);
   outline-offset: 2px;
+}
+
+/* ---------- Iniciar ruta y Dónde estoy ---------- */
+.boton--grande {
+  width: 100%;
+  min-height: 52px;
+  margin: 4px 0 12px;
+  font-size: 1.05rem;
+}
+
+.boton--peligro {
+  border-color: #c92a2a;
+  background: #fff;
+  color: #c92a2a;
+}
+
+.boton--peligro:hover:not(:disabled) {
+  background: #fff0f0;
+}
+
+.control-ubicacion__boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tactil);
+  height: var(--tactil);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  color: #4a524d;
+  cursor: pointer;
+}
+
+.control-ubicacion__boton--activo {
+  color: #1c7ed6;
+}
+
+.control-ubicacion__boton--siguiendo {
+  background: #1c7ed6;
+  color: #fff;
+}
+
+.seguimiento {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 10px;
+  right: 66px;
+  z-index: 1100;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-left: 6px solid #2f9e44;
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.3);
+  font-size: 0.95rem;
+}
+
+.seguimiento--fuera {
+  border-left-color: #e8590c;
+}
+
+.seguimiento__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seguimiento__vivo {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2f9e44;
+  animation: latido 1.6s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seguimiento__vivo {
+    animation: none;
+  }
+}
+
+.seguimiento__nombre {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seguimiento__terminar {
+  border-color: #c92a2a;
+  color: #c92a2a;
+}
+
+.seguimiento__datos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+}
+
+.seguimiento__datos > div {
+  display: contents;
+}
+
+.seguimiento__datos dt {
+  grid-row: auto;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+}
+
+.seguimiento__datos dd {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.seguimiento__linea {
+  margin: 6px 0 0;
+  line-height: 1.35;
+}
+
+.seguimiento__linea--suave {
+  color: var(--texto-suave);
+}
+
+.seguimiento__linea--agua {
+  color: #1864ab;
+}
+
+.seguimiento__linea--refugios {
+  color: #7a3e1d;
+}
+
+.seguimiento__linea--aviso {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #fff4e6;
+  color: #a23d05;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) {
+  .seguimiento {
+    left: calc(var(--ancho-panel-pc) + 12px);
+    right: auto;
+    width: 380px;
+  }
+}
+
+/* ---------- Mapa sin conexión ---------- */
+.seccion__texto {
+  margin: 8px 0;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.seccion__texto--suave {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.descargas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.descarga {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.descarga__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.descarga__estado {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.descarga__barra {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--verde);
+}
+
+.descarga__botones {
+  display: flex;
+  gap: 8px;
+}
+
+.instalar {
+  margin: 12px 0 4px;
+}
+
+.sin-conexion {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff4e6;
+  color: #a23d05;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
 }

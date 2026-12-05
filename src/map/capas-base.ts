@@ -36,7 +36,9 @@ const OSM =
   '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>';
 
 export function crearCapasBase(): CapaBase[] {
-  const comunes: L.TileLayerOptions = { maxZoom: ZOOM_MAXIMO };
+  // crossOrigin: las teselas se piden con CORS (todos los servidores lo permiten) para
+  // poder guardarlas sin conexión sin que ocupen de más.
+  const comunes: L.TileLayerOptions = { maxZoom: ZOOM_MAXIMO, crossOrigin: true };
 
   return [
     {

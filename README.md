@@ -13,7 +13,7 @@ App de rutas de senderismo del grupo en Liébana y Picos de Europa, con base en 
 | 2 | Módulo GPX y rutas | Hecha |
 | 3 | Todo lo del prototipo de Manuel | Hecha |
 | 4 | Logística, capas de montaña y pueblos | Hecha |
-| 5 | Offline, «Iniciar ruta», «Dónde estoy» e instalable | Pendiente |
+| 5 | Offline, «Iniciar ruta», «Dónde estoy» e instalable | Hecha |
 | 6 | Cuentas | Más adelante |
 | 7 | Características y fotos en cada ruta (obligatoria) | Pendiente |
 
@@ -29,7 +29,10 @@ npm run build          # prepara las rutas, comprueba los tipos y compila en dis
 npm test               # pruebas unitarias (Vitest)
 npx playwright install chromium   # solo la primera vez
 npm run test:e2e       # pruebas en navegador, en móvil y en PC (necesitan conexión)
+npx tsx scripts/iconos.ts   # vuelve a generar los iconos PNG desde public/favicon.svg
 ```
+
+El service worker (lo que hace que funcione sin conexión) solo está en la versión compilada (`npm run build` y `npm run preview`), no en `npm run dev`.
 
 Las pruebas en navegador compilan la app, la sirven con `vite preview` y guardan capturas en `tests/capturas/` (no se suben al repositorio).
 
@@ -65,6 +68,16 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 - **«Cómo se hace»** en la ficha: aparcamiento, cómo se sube, dónde se acaba, cómo se vuelve y notas. Solo sale si la ruta tiene esos datos.
 - **Capas de montaña** de OpenStreetMap: pueblos, refugios y cabañas, fuentes, aparcamientos, miradores, teleféricos y cumbres. Se encienden y apagan en el panel, en **«Qué ver en el mapa»**, o en el selector del mapa, y se recuerda la elección. Algunas solo salen al acercar el mapa.
 - **«En esta ruta»**: fuentes y refugios a menos de 150 m del camino, con el km, marcados también en el perfil. Al tocar uno se ve en el mapa. En la lista, etiquetas como «4 fuentes».
+- **«Iniciar ruta»** en la ficha: enciende el GPS, el mapa te sigue y arriba sale una tarjeta con km hechos y que quedan, desnivel que queda, tiempo andando que queda (con el ritmo real del grupo, sacado de sus GPX) y la próxima fuente o refugio. Avisa si te alejas más de 100 m del camino. La pantalla no se apaga (si el navegador lo permite) y, si el móvil cierra la página, al volver sigue iniciada. «Terminar» la para.
+- **«Dónde estoy»**: botón del mapa con tu posición (punto azul y círculo de precisión). Si mueves el mapa deja de seguirte; vuelve a pulsarlo para centrar. El GPS funciona sin datos.
+- **Sin conexión**: la app, las rutas y las capas se guardan en el móvil. Las teselas que ves con conexión también. En **«Mapa sin conexión»** se descarga el mapa de Picos (topográfico o satélite del IGN, zoom 10 a 15, unos 60 y 43 MB), con barra de progreso, cancelar y borrar. Sin conexión, la cabecera dice «Sin conexión».
+- **Instalable** en la pantalla de inicio, como una app.
+
+## Cómo instalarla en el móvil
+
+- **Android (Chrome):** abre la web, panel → «Mapa sin conexión» → **«Instalar la app»** (o menú ⋮ → «Instalar aplicación»).
+- **iPhone (Safari):** botón Compartir → **«Añadir a pantalla de inicio»**. En iPhone es importante: si no está instalada, Safari puede borrar el mapa descargado.
+- Antes de ir a la montaña: con wifi, descarga el mapa en «Mapa sin conexión». Las rutas ya van dentro.
 
 ## Cómo añadir una ruta
 
@@ -109,6 +122,9 @@ Después, `npm run rutas` (o `npm run dev`) recalcula de dónde sale cada ruta y
 Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca no garantiza que tenga agua ni que sea potable.
 
 ## Pendiente
+
+- **Probar en un móvil de verdad**, en la montaña: GPS, pantalla encendida y mapa sin conexión. Las pruebas automáticas simulan el GPS y la falta de red.
+- **Alternativa para estudiar:** un archivo PMTiles de la zona alojado con la app, en lugar de descargar teselas.
 
 - **Obligatorio, más adelante:**
   - **Características de cada ruta** (cabaña, fuentes…): la lista la decide el grupo. Ver `CLAUDE.md` 6.6.
