@@ -112,7 +112,7 @@ Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca 
 
 - **Obligatorio, más adelante:**
   - **Características de cada ruta** (cabaña, fuentes…): la lista la decide el grupo. Ver `CLAUDE.md` 6.6.
-  - **Fotos en cada ruta**, situadas en el punto exacto donde se hicieron y agrupadas por año. Con la ruta iniciada, que salgan al pasar por su sitio, y «Repetir la foto» años después para comparar antes y después. Antes hay que decidir dónde se guardan: la web es pública. Ver `CLAUDE.md` 6.7.
+  - **Fotos en cada ruta**, situadas en el punto exacto donde se hicieron y agrupadas por año. Las fotos son una capa que se enciende y se apaga, como los pueblos y las fuentes, sin llenar el mapa. Como opciones: que salgan al pasar por su sitio con la ruta iniciada, y «Repetir la foto» si apetece. Antes hay que decidir dónde se guardan: la web es pública. Ver `CLAUDE.md` 6.7.
 
 - **Rutas:** la lista con su nombre real. Manuel tiene 21 GPX en su prototipo; hay que pedírselos.
 - **Por cada ruta:** aparcamiento, cómo se sube, final, cómo se vuelve, dificultad, época y notas.
