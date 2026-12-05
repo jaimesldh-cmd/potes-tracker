@@ -8,7 +8,7 @@ import { ZOOM_MAXIMO } from '../config';
  *   «<producto> CC BY 4.0 <productor>» que indica la licencia del IGN y que figura
  *   en el GetCapabilities de cada servicio (scne.es / ign.es).
  * - OpenStreetMap: política de teselas de la OSMF. Prohibido descargar zonas para
- *   usar sin conexión (lo tendremos en cuenta en la fase 6).
+ *   usar sin conexión (lo tendremos en cuenta en la fase 5, offline).
  * - OpenTopoMap: CC BY-SA. Piden no sobrecargar el servidor con descargas masivas.
  * - Esri World Imagery: alternativa al PNOA. Términos sin verificar (ver README).
  */
