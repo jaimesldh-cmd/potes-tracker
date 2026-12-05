@@ -1,46 +1,93 @@
+import { distancia } from '../gpx/geo';
+import { nombreGenerico } from '../capas/descripcion';
+import type { IdCapa, Sitio, SitioEnRuta } from '../capas/tipos';
 import type { Estado } from '../estado';
 import type { Ruta } from '../store/tipos';
 import { desnivel, duracion, fecha, kilometros, numero } from './formato';
-import { Perfil } from './perfil';
+import { destinoFinal, destinoInicio, enlacesNavegacion, textoSalidaLlegada, type Destino } from './navegacion';
+import { Perfil, type MarcaPerfil } from './perfil';
 
 /**
- * Ficha de la ruta seleccionada: nombre, fecha, longitud, tiempos, desnivel y
- * perfil de altitud, con una × para cerrarla y deseleccionar. Debajo, «Ir al
- * inicio» (Google Maps, Waze, Apple Maps o la app de Android) y «Solo esta».
+ * Ficha de la ruta seleccionada:
+ * - nombre, de dónde sale y adónde llega, y una × para cerrarla y deseleccionar;
+ * - datos: fecha, longitud, desnivel, tiempos, altitud y, en las lineales, la
+ *   distancia en línea recta entre inicio y final;
+ * - «Cómo se hace» (logística), si hay datos;
+ * - perfil de altitud con las fuentes y refugios marcados;
+ * - «Ir al inicio» / «Ir al final» con las apps de navegación y «Solo esta»;
+ * - «En esta ruta»: fuentes y refugios a menos de 150 m, con el km.
  */
+
+export interface DependenciasFicha {
+  estado: Estado;
+  alMoverCursor: (posicion: [number, number] | null) => void;
+  /** Datos de un sitio de las capas (puede no estar cargado aún). */
+  sitio: (capa: IdCapa, id: string) => Sitio | undefined;
+  /** Enseña un sitio en el mapa. */
+  abrirSitio: (capa: IdCapa, id: string) => void;
+}
+
+const COLOR_CAPA: Record<SitioEnRuta['capa'], string> = { agua: '#1c7ed6', refugios: '#7a3e1d' };
+
 export class Ficha {
   private perfil: Perfil;
   private mostrada: string | null = null;
+  private readonly estado: Estado;
 
   constructor(
     private readonly contenedor: HTMLElement,
-    private readonly estado: Estado,
-    alMoverCursor: (posicion: [number, number] | null) => void,
+    private readonly dep: DependenciasFicha,
   ) {
+    this.estado = dep.estado;
     contenedor.innerHTML = `
       <header class="ficha__cabecera">
         <span class="ficha__color" aria-hidden="true"></span>
-        <h2 class="ficha__nombre" tabindex="-1"></h2>
+        <div class="ficha__titulo">
+          <h2 class="ficha__nombre" tabindex="-1"></h2>
+          <p class="ficha__lugares"></p>
+        </div>
         <button type="button" class="ficha__cerrar" aria-label="Cerrar la ficha">×</button>
       </header>
       <dl class="ficha__datos"></dl>
+      <section class="ficha__bloque" data-bloque="logistica" hidden>
+        <h3 class="ficha__subtitulo">Cómo se hace</h3>
+        <dl class="ficha__logistica"></dl>
+      </section>
       <div class="ficha__perfil" aria-label="Perfil de altitud"></div>
       <div class="ficha__acciones">
-        <details class="ir-a">
+        <details class="ir-a" data-destino="inicio">
           <summary class="boton boton--principal">Ir al inicio</summary>
+          <p class="ir-a__destino"></p>
+          <ul class="ir-a__opciones"></ul>
+        </details>
+        <details class="ir-a" data-destino="final">
+          <summary class="boton">Ir al final</summary>
+          <p class="ir-a__destino"></p>
           <ul class="ir-a__opciones"></ul>
         </details>
         <button type="button" class="boton" data-accion="solo-esta">Solo esta</button>
-      </div>`;
+      </div>
+      <section class="ficha__bloque" data-bloque="en-ruta" hidden>
+        <h3 class="ficha__subtitulo">En esta ruta</h3>
+        <ul class="en-ruta"></ul>
+        <p class="ficha__nota">A menos de 150 m del camino, según OpenStreetMap. El agua no está garantizada.</p>
+      </section>`;
 
-    this.perfil = new Perfil(contenedor.querySelector('.ficha__perfil')!, alMoverCursor);
-    contenedor.querySelector('.ficha__cerrar')!.addEventListener('click', () => estado.seleccionar(null));
+    this.perfil = new Perfil(contenedor.querySelector('.ficha__perfil')!, dep.alMoverCursor);
+    contenedor.querySelector('.ficha__cerrar')!.addEventListener('click', () => this.estado.seleccionar(null));
     contenedor.querySelector('[data-accion="solo-esta"]')!.addEventListener('click', () => {
-      if (this.mostrada) estado.soloEsta(this.mostrada);
+      if (this.mostrada) this.estado.soloEsta(this.mostrada);
     });
     contenedor.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') estado.seleccionar(null);
+      if (e.key === 'Escape') this.estado.seleccionar(null);
     });
+    // Abrir un menú «Ir a…» cierra el otro.
+    const menus = contenedor.querySelectorAll<HTMLDetailsElement>('.ir-a');
+    for (const m of menus) {
+      m.addEventListener('toggle', () => {
+        if (m.open) for (const otro of menus) if (otro !== m) otro.open = false;
+      });
+    }
   }
 
   /** Pinta la ruta si ha cambiado. Devuelve true si es una ruta nueva. */
@@ -50,35 +97,28 @@ export class Ficha {
     this.mostrada = ruta.id;
 
     const c = this.contenedor;
-    const e = ruta.estadisticas;
     c.querySelector<HTMLElement>('.ficha__color')!.style.background = ruta.color;
     c.querySelector('.ficha__nombre')!.textContent = ruta.nombre;
+    const lugares = c.querySelector<HTMLElement>('.ficha__lugares')!;
+    lugares.textContent = textoSalidaLlegada(ruta) ?? '';
+    lugares.hidden = !lugares.textContent;
 
-    const datos: [string, string][] = [
-      ['Fecha', fecha(ruta.fecha)],
-      ['Longitud', kilometros(e.distancia)],
-      ['Desnivel', desnivel(e.desnivelPositivo, e.desnivelNegativo)],
-      ['Tiempo total', duracion(e.tiempoTotal)],
-      ['En movimiento', duracion(e.tiempoMovimiento)],
-      ['Altitud', `${numero(e.altitudMinima)} – ${numero(e.altitudMaxima)} m`],
-    ];
-    const dl = c.querySelector('.ficha__datos')!;
-    dl.replaceChildren();
-    for (const [nombre, valor] of datos) {
-      const grupo = document.createElement('div');
-      grupo.className = 'ficha__dato';
-      const dt = document.createElement('dt');
-      dt.textContent = nombre;
-      const dd = document.createElement('dd');
-      dd.textContent = valor;
-      grupo.append(dt, dd);
-      dl.append(grupo);
-    }
-
-    this.pintarIrA(ruta);
-    c.querySelector<HTMLDetailsElement>('.ir-a')!.open = false;
-    this.perfil.mostrar(ruta);
+    this.pintarDatos(ruta);
+    this.pintarLogistica(ruta);
+    this.pintarIrA('inicio', destinoInicio(ruta), `Inicio: ${ruta.nombre}`);
+    this.pintarIrA('final', destinoFinal(ruta), `Final: ${ruta.nombre}`);
+    this.pintarEnRuta(ruta);
+    this.perfil.mostrar(ruta, this.marcasPerfil(ruta));
     return true;
+  }
+
+  /** Vuelve a pintar «En esta ruta» cuando llegan los datos de las capas. */
+  refrescarSitios(): void {
+    const ruta = this.estado.ruta(this.mostrada);
+    if (ruta) {
+      this.pintarEnRuta(ruta);
+      this.perfil.mostrar(ruta, this.marcasPerfil(ruta));
+    }
   }
 
   olvidar(): void {
@@ -89,25 +129,45 @@ export class Ficha {
     this.contenedor.querySelector<HTMLElement>('.ficha__nombre')!.focus({ preventScroll: true });
   }
 
-  private actualizarSoloEsta(ruta: Ruta): void {
-    const boton = this.contenedor.querySelector<HTMLButtonElement>('[data-accion="solo-esta"]')!;
-    const yaSola = this.estado.visibles.size === 1 && this.estado.esVisible(ruta.id);
-    boton.disabled = yaSola;
+  private pintarDatos(ruta: Ruta): void {
+    const e = ruta.estadisticas;
+    const datos: [string, string][] = [
+      ['Fecha', fecha(ruta.fecha)],
+      ['Longitud', kilometros(e.distancia)],
+      ['Desnivel', desnivel(e.desnivelPositivo, e.desnivelNegativo)],
+      ['Tiempo total', duracion(e.tiempoTotal)],
+      ['En movimiento', duracion(e.tiempoMovimiento)],
+      ['Altitud', `${numero(e.altitudMinima)} – ${numero(e.altitudMaxima)} m`],
+    ];
+    if (esLineal(ruta)) {
+      const recta = distancia(ruta.inicio[0], ruta.inicio[1], ruta.final[0], ruta.final[1]);
+      datos.push(['Inicio a final', `${kilometros(recta)} en línea recta`]);
+    }
+    if (ruta.dificultad) datos.push(['Dificultad', mayuscula(ruta.dificultad)]);
+    if (ruta.epoca) datos.push(['Época', ruta.epoca]);
+    rellenarDl(this.contenedor.querySelector('.ficha__datos')!, datos, 'ficha__dato');
   }
 
-  private pintarIrA(ruta: Ruta): void {
-    const [lat, lon] = ruta.inicio;
-    const destino = `${lat},${lon}`;
-    const etiqueta = encodeURIComponent(`Inicio: ${ruta.nombre}`);
-    const opciones: [string, string][] = [
-      ['Google Maps', `https://www.google.com/maps/dir/?api=1&destination=${destino}`],
-      ['Waze', `https://waze.com/ul?ll=${destino}&navigate=yes`],
-      ['Apple Maps', `https://maps.apple.com/?daddr=${destino}&q=${etiqueta}`],
-      ['Otra app (Android)', `geo:${destino}?q=${destino}(${etiqueta})`],
-    ];
-    const ul = this.contenedor.querySelector('.ir-a__opciones')!;
+  private pintarLogistica(ruta: Ruta): void {
+    const l = ruta.logistica ?? {};
+    const filas: [string, string][] = [];
+    if (l.aparcamiento?.nombre) filas.push(['Aparcamiento', l.aparcamiento.nombre]);
+    if (l.subida) filas.push(['Cómo se sube', l.subida]);
+    if (l.final?.nombre) filas.push(['Dónde se acaba', l.final.nombre]);
+    if (l.vuelta) filas.push(['Cómo se vuelve', l.vuelta]);
+    if (ruta.notas) filas.push(['Notas', ruta.notas]);
+    const bloque = this.contenedor.querySelector<HTMLElement>('[data-bloque="logistica"]')!;
+    bloque.hidden = filas.length === 0;
+    rellenarDl(bloque.querySelector('dl')!, filas, 'ficha__dato ficha__dato--ancho');
+  }
+
+  private pintarIrA(cual: 'inicio' | 'final', destino: Destino, etiqueta: string): void {
+    const menu = this.contenedor.querySelector<HTMLDetailsElement>(`.ir-a[data-destino="${cual}"]`)!;
+    menu.open = false;
+    menu.querySelector('.ir-a__destino')!.textContent = destino.descripcion;
+    const ul = menu.querySelector('.ir-a__opciones')!;
     ul.replaceChildren();
-    for (const [nombre, url] of opciones) {
+    for (const { nombre, url } of enlacesNavegacion(destino.lat, destino.lon, etiqueta)) {
       const li = document.createElement('li');
       const a = document.createElement('a');
       a.className = 'boton ir-a__opcion';
@@ -121,4 +181,66 @@ export class Ficha {
       ul.append(li);
     }
   }
+
+  private pintarEnRuta(ruta: Ruta): void {
+    const bloque = this.contenedor.querySelector<HTMLElement>('[data-bloque="en-ruta"]')!;
+    const ul = bloque.querySelector('.en-ruta')!;
+    ul.replaceChildren();
+    const sitios = ruta.enRuta ?? [];
+    bloque.hidden = sitios.length === 0;
+    for (const s of sitios) {
+      const datos = this.dep.sitio(s.capa, s.id);
+      const generico = datos ? nombreGenerico(s.capa, datos) : s.capa === 'agua' ? 'Fuente' : 'Refugio';
+      const li = document.createElement('li');
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'en-ruta__sitio';
+      boton.innerHTML = `
+        <span class="en-ruta__km"></span>
+        <span class="en-ruta__icono" aria-hidden="true"></span>
+        <span class="en-ruta__texto"><span class="en-ruta__nombre"></span><span class="en-ruta__tipo"></span></span>`;
+      boton.querySelector('.en-ruta__km')!.textContent = `km ${numero(s.km, 1)}`;
+      boton.querySelector<HTMLElement>('.en-ruta__icono')!.style.background = COLOR_CAPA[s.capa];
+      boton.querySelector('.en-ruta__nombre')!.textContent = datos?.t.name ?? generico;
+      boton.querySelector('.en-ruta__tipo')!.textContent = datos?.t.name ? generico : '';
+      boton.addEventListener('click', () => this.dep.abrirSitio(s.capa, s.id));
+      li.append(boton);
+      ul.append(li);
+    }
+  }
+
+  private marcasPerfil(ruta: Ruta): MarcaPerfil[] {
+    return (ruta.enRuta ?? []).map((s) => ({
+      km: s.km,
+      color: COLOR_CAPA[s.capa],
+      titulo: this.dep.sitio(s.capa, s.id)?.t.name ?? (s.capa === 'agua' ? 'Fuente' : 'Refugio'),
+    }));
+  }
+
+  private actualizarSoloEsta(ruta: Ruta): void {
+    const boton = this.contenedor.querySelector<HTMLButtonElement>('[data-accion="solo-esta"]')!;
+    boton.disabled = this.estado.visibles.size === 1 && this.estado.esVisible(ruta.id);
+  }
 }
+
+/** Lineal si así se ha marcado o, si no se sabe, si acaba a más de 500 m de donde empieza. */
+function esLineal(ruta: Ruta): boolean {
+  if (ruta.tipo) return ruta.tipo === 'lineal';
+  return distancia(ruta.inicio[0], ruta.inicio[1], ruta.final[0], ruta.final[1]) > 500;
+}
+
+function rellenarDl(dl: Element, filas: [string, string][], clase: string): void {
+  dl.replaceChildren();
+  for (const [nombre, valor] of filas) {
+    const grupo = document.createElement('div');
+    grupo.className = clase;
+    const dt = document.createElement('dt');
+    dt.textContent = nombre;
+    const dd = document.createElement('dd');
+    dd.textContent = valor;
+    grupo.append(dt, dd);
+    dl.append(grupo);
+  }
+}
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

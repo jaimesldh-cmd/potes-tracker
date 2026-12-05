@@ -102,7 +102,9 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio», «Solo esta»
 
   const ficha = page.locator('.ficha');
   await expect(ficha).toBeVisible();
-  await expect(ficha.getByRole('heading')).toHaveText('Fuente Dé → Cosgaya');
+  await expect(ficha.getByRole('heading', { level: 2 })).toHaveText('Fuente Dé → Cosgaya');
+  await expect(ficha.locator('.ficha__lugares')).toHaveText('Sale de Fuente Dé · llega al Hotel del Oso');
+  await expect(ficha).toContainText('7,3 km en línea recta');
   for (const texto of ['9 nov 2023', '16,8 km', '6 h 43 min', '4 h 22 min', '+614 / −1.018 m', '665 – 1.438 m']) {
     await expect(ficha).toContainText(texto);
   }
@@ -128,8 +130,8 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio», «Solo esta»
   await page.screenshot({ path: `${CAPTURAS}/${info.project.name}-ficha.png` });
 
   // «Ir al inicio»: las cuatro opciones apuntan al primer punto.
-  await page.getByText('Ir al inicio').click();
-  const enlaces = page.locator('.ir-a__opcion');
+  await ficha.locator('.ir-a[data-destino="inicio"] summary').click();
+  const enlaces = ficha.locator('.ir-a[data-destino="inicio"] .ir-a__opcion');
   await expect(enlaces).toHaveText(['Google Maps', 'Waze', 'Apple Maps', 'Otra app (Android)']);
   const inicio = await page.evaluate(() => window.potesTracker!.estado.ruta('fuente-de-cosgaya')!.inicio.join(','));
   for (const href of await enlaces.evaluateAll((as) => as.map((a) => a.getAttribute('href')!))) {
@@ -137,6 +139,15 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio», «Solo esta»
   }
   await expect(enlaces.first()).toHaveAttribute('href', `https://www.google.com/maps/dir/?api=1&destination=${inicio}`);
   await expect(enlaces.last()).toHaveAttribute('href', new RegExp(`^geo:${inicio}`));
+
+  // «Ir al final»: abre su menú, cierra el otro y apunta al último punto.
+  await ficha.locator('.ir-a[data-destino="final"] summary').click();
+  await expect(ficha.locator('.ir-a[data-destino="inicio"]')).not.toHaveAttribute('open');
+  const final = await page.evaluate(() => window.potesTracker!.estado.ruta('fuente-de-cosgaya')!.final.join(','));
+  await expect(ficha.locator('.ir-a[data-destino="final"] .ir-a__opcion').first()).toHaveAttribute(
+    'href',
+    `https://www.google.com/maps/dir/?api=1&destination=${final}`,
+  );
 
   // «Solo esta» oculta la otra.
   await page.getByRole('button', { name: 'Solo esta' }).click();
@@ -154,7 +165,7 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio», «Solo esta»
 test('tocar una ruta en el mapa abre su ficha; Escape la cierra', async ({ page }, info) => {
   const linea = await pixel(page, 'hacia-potes', 'medio');
   await page.mouse.click(linea.x, linea.y);
-  await expect(page.locator('.ficha').getByRole('heading')).toHaveText('… → Potes');
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('… → Potes');
   if (info.project.name === 'movil') {
     await expect(page.locator('#panel')).toHaveAttribute('data-altura', 'medio');
     // La ruta queda a la vista, por encima del panel.

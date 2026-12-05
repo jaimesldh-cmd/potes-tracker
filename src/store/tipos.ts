@@ -1,3 +1,5 @@
+import type { LugarCercano } from '../capas/cercanos';
+import type { SitioEnRuta } from '../capas/tipos';
 import type { Estadisticas, Punto } from '../gpx/tipos';
 
 /** Un lugar con nombre y, si se conoce, coordenadas. */
@@ -40,6 +42,10 @@ export interface Ruta extends RutaMetadatos {
   estadisticas: Estadisticas;
   inicio: [lat: number, lon: number];
   final: [lat: number, lon: number];
+  /** Pueblo (o el hotel) más cercano al inicio y al final, sacado de OpenStreetMap. */
+  lugares: { inicio: LugarCercano | null; final: LugarCercano | null };
+  /** Fuentes y refugios a menos de 150 m del trazado. */
+  enRuta: SitioEnRuta[];
 }
 
 export interface ArchivoRutas {

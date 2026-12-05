@@ -155,7 +155,7 @@ Hay rutas en las que solo se baja (en la captura del prototipo de Manuel hay una
 
 ### 6.2 Capas de montaña
 
-Cada capa se activa y desactiva desde el selector, con su propio icono (sin imágenes remotas: SVG o divIcon):
+Cada capa se activa y desactiva desde el selector y, a petición del usuario (5 dic 2026), también desde un apartado visible del panel, **«Qué ver en el mapa»**, con un interruptor por capa. Los dos van a la par y la elección se recuerda. Cada capa tiene su propio icono (sin imágenes remotas: SVG o divIcon):
 
 - **Refugios y cabañas:** `tourism=alpine_hut`, `tourism=wilderness_hut`, `amenity=shelter`. En el popup: nombre, altitud, si está guardado, teléfono o web si los hay.
 - **Fuentes y agua:** `amenity=drinking_water`, `natural=spring`, `amenity=fountain` con agua. Indicar si es potable (`drinking_water=yes/no`) cuando el dato exista y avisar de que no está garantizado.
@@ -165,6 +165,8 @@ Cada capa se activa y desactiva desde el selector, con su propio icono (sin imá
 - **Cumbres con nombre:** `natural=peak` con nombre y altitud.
 
 Los datos se descargan de OpenStreetMap con la API de Overpass, con un script, para la caja de Picos y Liébana (aprox. lat 43.05–43.35, lon −5.15 a −4.55). Se guardan en `data/capas/` y van **dentro de la app** para que funcionen sin cobertura. El script se puede volver a ejecutar para actualizarlas. Atribución obligatoria: «© colaboradores de OpenStreetMap».
+
+- **Pueblos** (petición del usuario, 5 dic 2026): `place=town|village|hamlet` con nombre, con el nombre siempre visible sobre el mapa (las aldeas, solo al acercarse). En la lista y la ficha, «Sale de X · llega a Y» con el pueblo más cercano al inicio y al final (el Hotel del Oso cuenta como sitio si está a menos de 400 m).
 
 En la ficha de cada ruta: **«En esta ruta»**, una lista de fuentes y refugios a menos de unos 150 m del trazado, con el km en el que aparecen. También se marcan en el perfil de altitud.
 
@@ -187,12 +189,24 @@ En gran parte de Picos no hay cobertura. Objetivo: que la app sea útil en plena
 - Tener en cuenta los límites de iOS: el almacenamiento solo es estable si la app está instalada en la pantalla de inicio. Explicarlo en la pantalla de ayuda.
 - Alternativa para estudiar más adelante: un archivo PMTiles de la zona alojado con la app.
 
-### 6.5 «Dónde estoy»
+### 6.5 «Iniciar ruta» y «Dónde estoy» (obligatorio)
 
-- Botón que activa el GPS (`watchPosition`): punto azul con círculo de precisión. El GPS funciona sin datos.
+Petición expresa del usuario (5 dic 2026): tiene que haber un botón **«Iniciar ruta»** y se tiene que ver **en tiempo real** cómo nos movemos por la ruta.
+
+- Botón **«Iniciar ruta»** bien visible en la ficha de cada ruta. Activa el GPS, centra el mapa en la posición y la va siguiendo. Se puede parar («Terminar»).
+- Fuera de una ruta, un botón «Dónde estoy» en el mapa que activa el GPS (`watchPosition`): punto azul con círculo de precisión. El GPS funciona sin datos.
+- Mantener la pantalla encendida mientras la ruta está iniciada si el navegador lo permite (Wake Lock).
 - Con una ruta seleccionada, se calcula el punto más cercano del trazado y se muestra: **km hechos y km que quedan, desnivel que queda (+/−), tiempo estimado restante y próxima fuente o refugio por delante**.
 - Aviso si te alejas más de unos 100 m del trazado.
 - El tiempo restante se estima con el ritmo real del grupo (calculado de sus GPX, en llano y en subida o bajada), no con una fórmula genérica.
+
+### 6.6 Características de cada ruta (pendiente, obligatorio)
+
+Petición expresa del usuario (5 dic 2026), para hacer más adelante: mostrar las **características de cada ruta** de un vistazo, en la lista y en la ficha. Por ejemplo: hay cabaña o refugio, hay fuentes, etc.
+
+- Lo que sale de OpenStreetMap se calcula solo (fuentes y refugios a menos de 150 m, ver 6.2): etiquetas tipo «💧 3 fuentes · 🛖 1 refugio».
+- Lo que no sale de OSM (sombra, río, apta para perros, con niños, pasos expuestos…) irá como campo `caracteristicas` en `data/rutas.json`, que rellena el usuario. No inventar.
+- Preguntar al usuario la lista de características que quiere antes de hacerlo.
 
 ---
 
@@ -212,8 +226,8 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 1. **Base del proyecto:** Vite + TS, Leaflet, capas base, Hotel del Oso, despliegue en GitHub Pages. *(Hecha)*
 2. **Módulo GPX y rutas:** parser, limpieza, tests con los valores de la sección 5, script de preparación y las dos rutas de ejemplo dibujadas. *(Hecha)*
 3. **Todo lo del prototipo de Manuel** (sección 1.1), con la lista, la ficha, el perfil y el punto que se mueve en el mapa. *(Hecha)*
-4. **Logística y capas de montaña** (6.1, 6.2, 6.3).
-5. **Offline y «Dónde estoy»** (6.4, 6.5) y app instalable.
+4. **Logística y capas de montaña** (6.1, 6.2, 6.3), con pueblos y el panel «Qué ver en el mapa». *(Hecha)*
+5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
 
 ---

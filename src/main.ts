@@ -2,22 +2,32 @@
 import 'leaflet/dist/leaflet.css';
 import './estilos.css';
 import L from 'leaflet';
+import { cargarCapas } from './capas/cargar';
 import { HOTEL } from './config';
 import { Estado } from './estado';
+import { CapasMontana } from './map/capas-montana';
 import { crearMapa } from './map/mapa';
 import { CapaRutas, encuadrar } from './map/rutas';
 import { RutasDelProyecto } from './store/route-store';
 import { mostrarAviso } from './ui/avisos';
 import { Ficha } from './ui/ficha';
 import { ListaRutas, pintarErrorRutas } from './ui/lista-rutas';
+import { construirVerEnMapa } from './ui/ver-en-mapa';
 import { crearPanel } from './ui/panel';
 
-const { mapa } = crearMapa(document.getElementById('mapa')!);
+const { mapa, control } = crearMapa(document.getElementById('mapa')!);
+const capasMontana = new CapasMontana(mapa, control);
 const panel = crearPanel(document.getElementById('panel')!, () => mapa.invalidateSize());
 const estado = new Estado();
 const capaRutas = new CapaRutas(mapa, estado);
 const lista = new ListaRutas(panel.seccionRutas, estado);
-const ficha = new Ficha(panel.ficha, estado, (pos) => capaRutas.moverCursor(pos));
+construirVerEnMapa(panel.seccionVer, capasMontana);
+const ficha = new Ficha(panel.ficha, {
+  estado,
+  alMoverCursor: (pos) => capaRutas.moverCursor(pos),
+  sitio: (capa, id) => capasMontana.sitio(capa, id),
+  abrirSitio: (capa, id) => capasMontana.abrir(capa, id),
+});
 
 // Ficha abierta o lista, según haya ruta seleccionada.
 estado.alCambiar(() => {
@@ -51,10 +61,17 @@ new RutasDelProyecto()
     mostrarAviso(navigator.onLine ? e.message : 'Sin conexión: no se han podido cargar las rutas.');
   });
 
+cargarCapas()
+  .then((datos) => {
+    capasMontana.cargar(datos);
+    ficha.refrescarSitios();
+  })
+  .catch(() => mostrarAviso('No se han podido cargar los pueblos, refugios y fuentes.'));
+
 // Para las pruebas automáticas y para depurar desde la consola.
 declare global {
   interface Window {
-    potesTracker?: { mapa: L.Map; estado: Estado; capaRutas: CapaRutas };
+    potesTracker?: { mapa: L.Map; estado: Estado; capaRutas: CapaRutas; capasMontana: CapasMontana };
   }
 }
-window.potesTracker = { mapa, estado, capaRutas };
+window.potesTracker = { mapa, estado, capaRutas, capasMontana };

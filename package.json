@@ -11,7 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "capas": "tsx scripts/descargar-capas.ts"
   },
   "dependencies": {
     "leaflet": "^1.9.4"

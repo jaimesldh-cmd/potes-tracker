@@ -14,6 +14,8 @@ const CONSULTA_PC = '(min-width: 900px)';
 export interface Panel {
   elemento: HTMLElement;
   seccionRutas: HTMLElement;
+  /** «Qué ver en el mapa»: interruptores de las capas. */
+  seccionVer: HTMLElement;
   ficha: HTMLElement;
   /** Muestra la ficha (true) o la lista (false). */
   mostrarFicha(visible: boolean): void;
@@ -33,17 +35,24 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
       <h1 class="panel__titulo">${NOMBRE_APP}</h1>
     </header>
     <div class="panel__contenido">
-      <section class="seccion" aria-labelledby="titulo-rutas" data-vista="lista">
-        <h2 class="seccion__titulo" id="titulo-rutas">Rutas</h2>
-        <div class="seccion__cuerpo" data-seccion="rutas">
-          <p class="seccion__vacia">Cargando rutas…</p>
-        </div>
-      </section>
+      <div data-vista="lista">
+        <section class="seccion" aria-labelledby="titulo-rutas">
+          <h2 class="seccion__titulo" id="titulo-rutas">Rutas</h2>
+          <div class="seccion__cuerpo" data-seccion="rutas">
+            <p class="seccion__vacia">Cargando rutas…</p>
+          </div>
+        </section>
+        <section class="seccion" aria-labelledby="titulo-ver">
+          <h2 class="seccion__titulo" id="titulo-ver">Qué ver en el mapa</h2>
+          <div class="seccion__cuerpo" data-seccion="ver"></div>
+        </section>
+      </div>
       <article class="ficha" data-vista="ficha" hidden></article>
     </div>`;
 
   const asa = elemento.querySelector<HTMLButtonElement>('.panel__asa')!;
   const seccionRutas = elemento.querySelector<HTMLElement>('[data-seccion="rutas"]')!;
+  const seccionVer = elemento.querySelector<HTMLElement>('[data-seccion="ver"]')!;
   const lista = elemento.querySelector<HTMLElement>('[data-vista="lista"]')!;
   const ficha = elemento.querySelector<HTMLElement>('[data-vista="ficha"]')!;
   const contenido = elemento.querySelector<HTMLElement>('.panel__contenido')!;
@@ -88,7 +97,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     return Math.max(0, alto - (window.innerHeight - mapa.bottom));
   };
 
-  return { elemento, seccionRutas, ficha, mostrarFicha, altura: () => altura, tapaMapa, fijarAltura };
+  return { elemento, seccionRutas, seccionVer, ficha, mostrarFicha, altura: () => altura, tapaMapa, fijarAltura };
 }
 
 /** Arrastrar el asa (o la cabecera) mueve la hoja y la suelta en la altura más cercana. */

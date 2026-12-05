@@ -12,7 +12,7 @@ App de rutas de senderismo del grupo en Liébana y Picos de Europa, con base en 
 | 1 | Base: Vite + TypeScript, Leaflet, mapas base, Hotel del Oso, despliegue | Hecha |
 | 2 | Módulo GPX y rutas | Hecha |
 | 3 | Todo lo del prototipo de Manuel | Hecha |
-| 4 | Logística y capas de montaña | Pendiente |
+| 4 | Logística, capas de montaña y pueblos | Hecha |
 | 5 | Offline, «Dónde estoy» e instalable | Pendiente |
 | 6 | Cuentas | Más adelante |
 
@@ -59,7 +59,11 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 - **Lista** con casillas para mostrar u ocultar, «Todas», «Ninguna» y «N de M visibles». Las rutas ocultas se recuerdan en el dispositivo.
 - **Ficha** al tocar una ruta (en el mapa o en la lista): fecha, longitud, desnivel, tiempo total, en movimiento y altitud, con × (o Escape) para cerrar.
 - **Perfil de altitud**: al recorrerlo con el dedo o el ratón muestra km y altitud y mueve un punto sobre la ruta en el mapa. Con teclado, flechas izquierda y derecha.
-- **«Ir al inicio»** con Google Maps, Waze, Apple Maps u otra app de Android (`geo:`), y **«Solo esta»**.
+- **«Ir al inicio»** e **«Ir al final»** con Google Maps, Waze, Apple Maps u otra app de Android (`geo:`), y **«Solo esta»**. «Ir al inicio» lleva al aparcamiento si la ruta lo tiene.
+- **De dónde sale y adónde llega** cada ruta («Sale de Fuente Dé · llega al Hotel del Oso»), con el pueblo más cercano. En las lineales, la distancia en línea recta entre inicio y final.
+- **«Cómo se hace»** en la ficha: aparcamiento, cómo se sube, dónde se acaba, cómo se vuelve y notas. Solo sale si la ruta tiene esos datos.
+- **Capas de montaña** de OpenStreetMap: pueblos, refugios y cabañas, fuentes, aparcamientos, miradores, teleféricos y cumbres. Se encienden y apagan en el panel, en **«Qué ver en el mapa»**, o en el selector del mapa, y se recuerda la elección. Algunas solo salen al acercar el mapa.
+- **«En esta ruta»**: fuentes y refugios a menos de 150 m del camino, con el km, marcados también en el perfil. Al tocar uno se ve en el mapa. En la lista, etiquetas como «4 fuentes».
 
 ## Cómo añadir una ruta
 
@@ -92,7 +96,16 @@ Si un GPX trae varias versiones de la misma ruta en `gpx`, por ahora se usa la p
 
 ## Cómo actualizar las capas de montaña
 
-Disponible a partir de la fase 4.
+Los datos se descargan de OpenStreetMap (API de Overpass) para Picos y Liébana y se guardan en `data/capas/capas.json`, que va dentro de la app. Para actualizarlos:
+
+```bash
+npm run capas            # todas las capas
+npm run capas -- pueblos # solo una (pueblos, refugios, agua, aparcamientos, miradores, remontes, cumbres)
+```
+
+Después, `npm run rutas` (o `npm run dev`) recalcula de dónde sale cada ruta y qué fuentes y refugios tiene cerca. Hay que subir el cambio de `data/capas/capas.json`.
+
+Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca no garantiza que tenga agua ni que sea potable.
 
 ## Pendiente
 

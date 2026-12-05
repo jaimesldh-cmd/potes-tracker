@@ -9,11 +9,19 @@ import { enKm, pasoEje, puntosPerfil, type PuntoPerfil } from './perfil-datos';
  */
 
 const ALTO = 150;
+
+/** Sitio marcado sobre el perfil (fuente, refugio…). */
+export interface MarcaPerfil {
+  km: number;
+  color: string;
+  titulo: string;
+}
 const M = { izq: 46, der: 10, arr: 12, aba: 24 };
 const SVG = 'http://www.w3.org/2000/svg';
 
 export class Perfil {
   private puntos: PuntoPerfil[] = [];
+  private marcas: MarcaPerfil[] = [];
   private ruta: Ruta | null = null;
   private ancho = 0;
   private svg: SVGSVGElement | null = null;
@@ -32,9 +40,15 @@ export class Perfil {
     this.observador.observe(contenedor);
   }
 
-  mostrar(ruta: Ruta): void {
+  mostrar(ruta: Ruta, marcas: MarcaPerfil[] = []): void {
+    const misma = this.ruta?.id === ruta.id;
     this.ruta = ruta;
+    this.marcas = marcas;
     this.puntos = puntosPerfil(ruta);
+    if (misma) {
+      this.dibujar();
+      return;
+    }
     this.kmCursor = null;
     this.alMoverCursor(null);
     this.dibujar();
@@ -89,6 +103,16 @@ export class Perfil {
       const area = `${linea}L${x(tramo[tramo.length - 1].km).toFixed(1)},${base}L${x(tramo[0].km).toFixed(1)},${base}Z`;
       svg.append(el('path', { d: area, fill: ruta.color, 'fill-opacity': 0.22, stroke: 'none' }));
       svg.append(el('path', { d: linea, fill: 'none', stroke: ruta.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    }
+
+    // Fuentes y refugios sobre la línea del perfil.
+    for (const m of this.marcas) {
+      const p = enKm(puntos, m.km);
+      const marca = el('circle', { class: 'perfil__marca', cx: x(p.km), cy: y(p.ele), r: 4.5, fill: m.color });
+      const t = el('title', {});
+      t.textContent = `${m.titulo} · km ${numero(m.km, 1)}`;
+      marca.append(t);
+      svg.append(marca);
     }
 
     // Cursor.

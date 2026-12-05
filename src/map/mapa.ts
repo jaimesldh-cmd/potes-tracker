@@ -9,6 +9,7 @@ const CLAVE_CAPA = 'potes-tracker:capa-base';
 export interface MapaApp {
   mapa: L.Map;
   capas: CapaBase[];
+  control: L.Control.Layers;
 }
 
 export function crearMapa(contenedor: HTMLElement): MapaApp {
@@ -50,7 +51,7 @@ export function crearMapa(contenedor: HTMLElement): MapaApp {
 
   anadirHotel(mapa);
 
-  return { mapa, capas };
+  return { mapa, capas, control };
 }
 
 /**
