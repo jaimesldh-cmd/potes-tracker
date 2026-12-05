@@ -7,6 +7,8 @@ Este documento es la referencia del proyecto. Léelo entero antes de empezar y v
 - **Repositorio:** https://github.com/jaimesldh-cmd/potes-tracker (público)
 - **App publicada:** https://jaimesldh-cmd.github.io/potes-tracker/
 
+> **Obligatorio, no olvidar nunca:** quedan pendientes, por petición expresa del usuario, las **características de cada ruta (6.6)** y las **fotos situadas en la ruta (6.7)**. Al acabar cada fase, recordárselo al usuario y preguntarle si ya tiene los datos (las características las decide con el resto del grupo).
+
 ---
 
 ## 1. De dónde viene
@@ -207,6 +209,30 @@ Petición expresa del usuario (5 dic 2026), para hacer más adelante: mostrar la
 - Lo que sale de OpenStreetMap se calcula solo (fuentes y refugios a menos de 150 m, ver 6.2): etiquetas tipo «💧 3 fuentes · 🛖 1 refugio».
 - Lo que no sale de OSM (sombra, río, apta para perros, con niños, pasos expuestos…) irá como campo `caracteristicas` en `data/rutas.json`, que rellena el usuario. No inventar.
 - Preguntar al usuario la lista de características que quiere antes de hacerlo.
+- El usuario la va a preparar **con el resto del grupo**. Recordárselo al acabar cada fase hasta que la traiga.
+
+### 6.7 Fotos situadas en la ruta (pendiente, obligatorio)
+
+Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y ver exactamente en qué punto de la ruta se hicieron**. El viaje se repite cada año y la idea es seguir usándolo durante décadas («cuando tenga 30 años más»): las fotos son un archivo para mucho tiempo, no un adorno.
+
+**Cómo situar cada foto en la ruta** (en este orden):
+
+1. **GPS de la foto** (EXIF `GPSLatitude/GPSLongitude`): se busca el punto más cercano del trazado y se guarda su **km**. Si está a más de ~200 m, se marca como «fuera de la ruta» y se pone en su sitio real, no pegada al trazado.
+2. **Hora de la foto** (EXIF `DateTimeOriginal`) contra los tiempos del GPX, **solo si la foto es de la misma salida que el GPX** (mismo día). Ojo con la zona horaria: el EXIF no la suele llevar; se toma Europe/Madrid.
+3. **A mano**: si no hay ni GPS ni hora útil, se coloca tocando el perfil o el mapa.
+
+**Qué se ve en la app:**
+
+- Icono de cámara en el mapa en el punto de cada foto y marca en el perfil de altitud (como las fuentes).
+- En la ficha, un apartado **«Fotos»**: galería ordenada por km y **agrupada por año** (2025, 2026…). Al abrir una: la foto grande, «km 6,3 · 1.349 m · 9 nov 2023» y quién la hizo si se sabe, y el mapa salta a ese punto.
+- **Mismo sitio, otros años**: al abrir una foto, enseñar las fotos de otros años hechas a menos de ~50 m. Es lo que da sentido al archivo a largo plazo.
+
+**Dónde se guardan (decisión pendiente, preguntar antes de hacerlo):**
+
+- *Opción A, sin cuentas (se puede hacer antes de la fase 6):* el usuario pasa las fotos a Claude Code, un script las coloca en la ruta, crea dos copias ligeras (miniatura ~400 px y grande ~1.600 px, WebP o JPEG) y guarda los datos en `data/fotos.json`. **Quitar todo el EXIF de las copias** (GPS incluido: el km ya está calculado). Límite práctico de GitHub Pages: ~1 GB por repositorio, unas 2.000–3.000 fotos con copias ligeras.
+- *Opción B, con cuentas (fase 6):* cada uno sube fotos desde el móvil, en la ruta o después. Necesita almacenamiento (p. ej. Supabase Storage en la UE) y revisar los límites del plan gratuito.
+- **Privacidad:** el repositorio y la web son **públicos**. Fotos con caras de los amigos en un repo público es una decisión del grupo: preguntar antes. Alternativas: repo privado aparte para las fotos, o la opción B con acceso solo para el grupo.
+- **Durar décadas:** los originales no viven solo en la app. La app guarda copias para verlas; los originales, en un sitio del grupo (disco, nube). Formato de datos sencillo y documentado (JSON con `ruta`, `km`, `lat`, `lon`, `fecha`, `autor`, `archivo`) para que se pueda migrar o exportar dentro de 30 años, aunque la app ya no exista.
 
 ---
 
@@ -229,6 +255,7 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 4. **Logística y capas de montaña** (6.1, 6.2, 6.3), con pueblos y el panel «Qué ver en el mapa». *(Hecha)*
 5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
+7. **Características y fotos (obligatoria)** (6.6, 6.7): cuando el usuario traiga la lista de características acordada con el grupo y decida dónde guardar las fotos. Las fotos por la opción A se pueden adelantar a la fase 6 si el usuario quiere.
 
 ---
 

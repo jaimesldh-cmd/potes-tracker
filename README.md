@@ -13,8 +13,9 @@ App de rutas de senderismo del grupo en Liébana y Picos de Europa, con base en 
 | 2 | Módulo GPX y rutas | Hecha |
 | 3 | Todo lo del prototipo de Manuel | Hecha |
 | 4 | Logística, capas de montaña y pueblos | Hecha |
-| 5 | Offline, «Dónde estoy» e instalable | Pendiente |
+| 5 | Offline, «Iniciar ruta», «Dónde estoy» e instalable | Pendiente |
 | 6 | Cuentas | Más adelante |
+| 7 | Características y fotos en cada ruta (obligatoria) | Pendiente |
 
 ## Desarrollo
 
@@ -108,6 +109,10 @@ Después, `npm run rutas` (o `npm run dev`) recalcula de dónde sale cada ruta y
 Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca no garantiza que tenga agua ni que sea potable.
 
 ## Pendiente
+
+- **Obligatorio, más adelante:**
+  - **Características de cada ruta** (cabaña, fuentes…): la lista la decide el grupo. Ver `CLAUDE.md` 6.6.
+  - **Fotos en cada ruta**, situadas en el punto exacto donde se hicieron y agrupadas por año. Antes hay que decidir dónde se guardan: la web es pública. Ver `CLAUDE.md` 6.7.
 
 - **Rutas:** la lista con su nombre real. Manuel tiene 21 GPX en su prototipo; hay que pedírselos.
 - **Por cada ruta:** aparcamiento, cómo se sube, final, cómo se vuelve, dificultad, época y notas.
