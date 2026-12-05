@@ -11,7 +11,7 @@ App de rutas de senderismo del grupo en Liébana y Picos de Europa, con base en 
 |---|---|---|
 | 1 | Base: Vite + TypeScript, Leaflet, mapas base, Hotel del Oso, despliegue | Hecha |
 | 2 | Módulo GPX y rutas | Hecha |
-| 3 | Todo lo del prototipo de Manuel | Pendiente |
+| 3 | Todo lo del prototipo de Manuel | Hecha |
 | 4 | Logística y capas de montaña | Pendiente |
 | 5 | Offline, «Dónde estoy» e instalable | Pendiente |
 | 6 | Cuentas | Más adelante |
@@ -51,6 +51,15 @@ Comprobado el 5 dic 2026: las URL responden con teselas de la zona y las condici
 | Calles (OpenStreetMap) | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | «© colaboradores de OpenStreetMap» | **Prohibido** descargar zonas para usar sin conexión (política de teselas de la OSMF) |
 
 Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa elegido se recuerda en el dispositivo.
+
+## Qué hace la app
+
+- **Mapa** con satélite por defecto y selector de mapas; pin fijo del Hotel del Oso.
+- **Rutas** de colores con halo blanco; bolita verde en el inicio y roja en el final («Inicio · nombre» / «Final · nombre» al pasar el cursor).
+- **Lista** con casillas para mostrar u ocultar, «Todas», «Ninguna» y «N de M visibles». Las rutas ocultas se recuerdan en el dispositivo.
+- **Ficha** al tocar una ruta (en el mapa o en la lista): fecha, longitud, desnivel, tiempo total, en movimiento y altitud, con × (o Escape) para cerrar.
+- **Perfil de altitud**: al recorrerlo con el dedo o el ratón muestra km y altitud y mueve un punto sobre la ruta en el mapa. Con teclado, flechas izquierda y derecha.
+- **«Ir al inicio»** con Google Maps, Waze, Apple Maps u otra app de Android (`geo:`), y **«Solo esta»**.
 
 ## Cómo añadir una ruta
 

@@ -14,6 +14,12 @@ const CONSULTA_PC = '(min-width: 900px)';
 export interface Panel {
   elemento: HTMLElement;
   seccionRutas: HTMLElement;
+  ficha: HTMLElement;
+  /** Muestra la ficha (true) o la lista (false). */
+  mostrarFicha(visible: boolean): void;
+  altura(): AlturaPanel;
+  /** Píxeles del mapa que tapa el panel (0 en PC). */
+  tapaMapa(): number;
   fijarAltura(altura: AlturaPanel): void;
 }
 
@@ -27,16 +33,20 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
       <h1 class="panel__titulo">${NOMBRE_APP}</h1>
     </header>
     <div class="panel__contenido">
-      <section class="seccion" aria-labelledby="titulo-rutas">
+      <section class="seccion" aria-labelledby="titulo-rutas" data-vista="lista">
         <h2 class="seccion__titulo" id="titulo-rutas">Rutas</h2>
         <div class="seccion__cuerpo" data-seccion="rutas">
-          <p class="seccion__vacia">Todavía no hay rutas cargadas.</p>
+          <p class="seccion__vacia">Cargando rutas…</p>
         </div>
       </section>
+      <article class="ficha" data-vista="ficha" hidden></article>
     </div>`;
 
   const asa = elemento.querySelector<HTMLButtonElement>('.panel__asa')!;
   const seccionRutas = elemento.querySelector<HTMLElement>('[data-seccion="rutas"]')!;
+  const lista = elemento.querySelector<HTMLElement>('[data-vista="lista"]')!;
+  const ficha = elemento.querySelector<HTMLElement>('[data-vista="ficha"]')!;
+  const contenido = elemento.querySelector<HTMLElement>('.panel__contenido')!;
 
   let altura: AlturaPanel = 'recogido';
 
@@ -60,7 +70,25 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   const pc = window.matchMedia(CONSULTA_PC);
   pc.addEventListener('change', alCambiarTamano);
 
-  return { elemento, seccionRutas, fijarAltura };
+  const mostrarFicha = (visible: boolean) => {
+    lista.hidden = visible;
+    ficha.hidden = !visible;
+    contenido.scrollTop = 0;
+  };
+
+  // Se mide con la altura a la que va el panel, no con la actual (puede estar animándose).
+  const tapaMapa = () => {
+    if (pc.matches) return 0;
+    const sonda = document.createElement('div');
+    sonda.style.cssText = `position:fixed;visibility:hidden;width:0;height:var(--panel-${altura})`;
+    document.body.append(sonda);
+    const alto = sonda.getBoundingClientRect().height;
+    sonda.remove();
+    const mapa = document.getElementById('mapa')!.getBoundingClientRect();
+    return Math.max(0, alto - (window.innerHeight - mapa.bottom));
+  };
+
+  return { elemento, seccionRutas, ficha, mostrarFicha, altura: () => altura, tapaMapa, fijarAltura };
 }
 
 /** Arrastrar el asa (o la cabecera) mueve la hoja y la suelta en la altura más cercana. */

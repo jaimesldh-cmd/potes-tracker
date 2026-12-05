@@ -347,3 +347,285 @@ body {
   font-size: 0.875rem;
   color: var(--texto-suave);
 }
+
+/* ---------- Botones ---------- */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tactil);
+  padding: 0 16px;
+  border: 2px solid var(--verde-oscuro);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--verde-oscuro);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.boton:hover:not(:disabled) {
+  background: #eef3ee;
+}
+
+.boton:disabled {
+  border-color: var(--borde);
+  color: #8a918c;
+  cursor: default;
+}
+
+.boton--principal {
+  background: var(--verde-oscuro);
+  color: #fff;
+}
+
+.boton--principal:hover:not(:disabled) {
+  background: var(--verde);
+}
+
+.boton--pequeno {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.9rem;
+}
+
+:focus-visible {
+  outline: 3px solid #1971c2;
+  outline-offset: 2px;
+}
+
+/* ---------- Lista de rutas (sustituye a la de la fase 2) ---------- */
+
+.lista-rutas__barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+}
+
+.lista-rutas__contador {
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+.lista-rutas__fila {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--borde);
+}
+
+.lista-rutas__casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-width: var(--tactil);
+  min-height: var(--tactil);
+  padding: 0 6px 0 2px;
+  cursor: pointer;
+}
+
+.lista-rutas__casilla input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--verde-oscuro);
+  cursor: pointer;
+}
+
+.lista-rutas__fila .lista-rutas__ruta {
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 0;
+  padding: 8px 4px;
+}
+
+/* ---------- Ficha ---------- */
+
+.ficha__cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 8px;
+  background: var(--fondo-panel);
+}
+
+.ficha__color {
+  flex: none;
+  width: 8px;
+  align-self: stretch;
+  min-height: 28px;
+  border-radius: 4px;
+}
+
+.ficha__nombre {
+  flex: 1;
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--texto);
+}
+
+.ficha__nombre:focus {
+  outline: none;
+}
+
+.ficha__cerrar {
+  flex: none;
+  width: var(--tactil);
+  height: var(--tactil);
+  border: 0;
+  border-radius: 50%;
+  background: #eef0ec;
+  color: var(--texto);
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ficha__cerrar:hover {
+  background: #e0e4de;
+}
+
+.ficha__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px 16px;
+  margin: 4px 0 12px;
+}
+
+.ficha__dato dt {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.ficha__dato dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ficha__perfil {
+  width: 100%;
+  min-height: 150px;
+  margin-bottom: 12px;
+}
+
+.ficha__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+/* «Ir al inicio» con las apps de navegación */
+.ir-a {
+  flex: 1 1 180px;
+}
+
+.ir-a summary {
+  list-style: none;
+  width: 100%;
+}
+
+.ir-a summary::-webkit-details-marker {
+  display: none;
+}
+
+.ir-a summary::after {
+  content: '▾';
+  margin-left: 8px;
+}
+
+.ir-a[open] summary::after {
+  content: '▴';
+}
+
+.ir-a__opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ir-a__opcion {
+  width: 100%;
+  font-weight: 500;
+}
+
+.ficha__acciones > .boton {
+  flex: 1 1 120px;
+}
+
+/* ---------- Perfil de altitud ---------- */
+
+.perfil__svg {
+  display: block;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.perfil__rejilla {
+  stroke: #e3e6e1;
+  stroke-width: 1;
+}
+
+.perfil__eje {
+  font-size: 11px;
+  fill: var(--texto-suave);
+}
+
+.perfil__eje--y {
+  text-anchor: end;
+}
+
+.perfil__eje--x {
+  text-anchor: middle;
+}
+
+.perfil__eje--km {
+  text-anchor: end;
+  font-weight: 600;
+}
+
+.perfil__zona {
+  cursor: crosshair;
+  outline: none;
+}
+
+.perfil__cursor-linea {
+  stroke: var(--texto);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.perfil__cursor-punto {
+  fill: var(--texto);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.perfil__cursor-fondo {
+  fill: rgb(28 31 29 / 0.88);
+}
+
+.perfil__cursor-texto {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #fff;
+  text-anchor: middle;
+}

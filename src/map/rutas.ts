@@ -1,41 +1,152 @@
 import L from 'leaflet';
+import type { Estado } from '../estado';
 import type { Ruta } from '../store/tipos';
 
 /**
- * Dibuja las rutas: cada una de su color con un halo blanco debajo para que se
- * distinga sobre el satélite (convención del prototipo de Manuel). Cada tramo es
- * una línea aparte: no se une con una recta lo que no se recorrió andando.
+ * Rutas en el mapa (convenciones del prototipo de Manuel):
+ * - cada ruta de su color, con un halo blanco debajo para que se vea sobre el satélite;
+ * - bolita verde en el inicio y roja en el final (la verde algo mayor, para que en las
+ *   circulares se vean las dos), con «Inicio · nombre» / «Final · nombre» al pasar;
+ * - la seleccionada va encima y más gruesa; las demás se atenúan.
+ * Cada tramo es una línea aparte: no se une con una recta lo que no se recorrió andando.
  */
 
-export interface RutaDibujada {
-  ruta: Ruta;
-  capa: L.FeatureGroup;
+const PANEL_RUTAS = 'rutas';
+const PANEL_BOLITAS = 'bolitas';
+const PANEL_CURSOR = 'cursor-perfil';
+
+interface Capas {
+  grupo: L.FeatureGroup;
+  halo: L.Polyline;
+  linea: L.Polyline;
+  inicio: L.CircleMarker;
+  final: L.CircleMarker;
   limites: L.LatLngBounds;
 }
 
-const PANEL_RUTAS = 'rutas';
+export class CapaRutas {
+  private capas = new Map<string, Capas>();
+  private cursor: L.CircleMarker;
 
-export function dibujarRutas(mapa: L.Map, rutas: Ruta[]): RutaDibujada[] {
-  if (!mapa.getPane(PANEL_RUTAS)) {
-    mapa.createPane(PANEL_RUTAS).style.zIndex = '450'; // encima de las teselas, debajo de los marcadores
+  constructor(
+    private readonly mapa: L.Map,
+    private readonly estado: Estado,
+  ) {
+    crearPanel(mapa, PANEL_RUTAS, 450);
+    crearPanel(mapa, PANEL_BOLITAS, 610);
+    crearPanel(mapa, PANEL_CURSOR, 620).style.pointerEvents = 'none';
+
+    this.cursor = L.circleMarker([0, 0], {
+      pane: PANEL_CURSOR,
+      radius: 8,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#1c1f1d',
+      fillOpacity: 1,
+      interactive: false,
+    });
+
+    estado.alCambiar(() => this.pintar());
   }
 
-  return rutas.map((ruta) => {
+  limites(id: string): L.LatLngBounds | undefined {
+    return this.capas.get(id)?.limites;
+  }
+
+  /** Límites de todas las rutas visibles. */
+  limitesVisibles(): L.LatLngBounds[] {
+    return [...this.capas.entries()].filter(([id]) => this.estado.esVisible(id)).map(([, c]) => c.limites);
+  }
+
+  /** Punto que sigue al cursor del perfil de altitud. */
+  moverCursor(posicion: [number, number] | null): void {
+    if (posicion === null) {
+      this.cursor.remove();
+      return;
+    }
+    this.cursor.setLatLng(posicion);
+    if (!this.mapa.hasLayer(this.cursor)) this.cursor.addTo(this.mapa);
+  }
+
+  private pintar(): void {
+    const seleccionada = this.estado.seleccionada;
+
+    for (const ruta of this.estado.rutas) {
+      const c = this.capas.get(ruta.id) ?? this.crear(ruta);
+      const visible = this.estado.esVisible(ruta.id);
+      if (visible && !this.mapa.hasLayer(c.grupo)) c.grupo.addTo(this.mapa);
+      if (!visible && this.mapa.hasLayer(c.grupo)) c.grupo.remove();
+
+      const elegida = seleccionada === ruta.id;
+      const atenuada = seleccionada !== null && !elegida;
+      c.linea.setStyle({ weight: elegida ? 6 : 4, opacity: atenuada ? 0.45 : 1 });
+      c.halo.setStyle({ weight: elegida ? 11 : 8, opacity: atenuada ? 0.35 : 0.9 });
+      for (const b of [c.inicio, c.final]) b.setStyle({ opacity: atenuada ? 0.5 : 1, fillOpacity: atenuada ? 0.5 : 1 });
+    }
+
+    // La seleccionada, encima de las demás.
+    const elegida = seleccionada ? this.capas.get(seleccionada) : undefined;
+    if (elegida && this.mapa.hasLayer(elegida.grupo)) {
+      elegida.halo.bringToFront();
+      elegida.linea.bringToFront();
+      elegida.inicio.bringToFront();
+      elegida.final.bringToFront();
+    }
+
+    if (!seleccionada) this.moverCursor(null);
+  }
+
+  private crear(ruta: Ruta): Capas {
     const lineas = ruta.tramos.map((t) => t.map(([lat, lon]) => L.latLng(lat, lon)));
     const comun: L.PolylineOptions = { pane: PANEL_RUTAS, lineCap: 'round', lineJoin: 'round' };
     const halo = L.polyline(lineas, { ...comun, color: '#ffffff', weight: 8, opacity: 0.9, interactive: false });
-    const linea = L.polyline(lineas, { ...comun, color: ruta.color, weight: 4, opacity: 1 });
+    const linea = L.polyline(lineas, { ...comun, color: ruta.color, weight: 4 });
     linea.bindTooltip(ruta.nombre, { sticky: true });
 
-    const capa = L.featureGroup([halo, linea]).addTo(mapa);
-    return { ruta, capa, limites: linea.getBounds() };
-  });
+    const bolita = (pos: [number, number], color: string, radio: number, texto: string) =>
+      L.circleMarker(pos, {
+        pane: PANEL_BOLITAS,
+        radius: radio,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 1,
+      }).bindTooltip(`${texto} · ${ruta.nombre}`, { direction: 'top', offset: [0, -radio] });
+
+    // La verde, algo mayor, para que en las circulares se vean las dos.
+    const inicio = bolita(ruta.inicio, '#2f9e44', 8, 'Inicio');
+    const final = bolita(ruta.final, '#e03131', 5.5, 'Final');
+
+    const grupo = L.featureGroup([halo, linea, inicio, final]);
+    const elegir = (e: L.LeafletMouseEvent) => {
+      L.DomEvent.stopPropagation(e);
+      this.estado.seleccionar(ruta.id);
+    };
+    linea.on('click', elegir);
+    inicio.on('click', elegir);
+    final.on('click', elegir);
+
+    const capas: Capas = { grupo, halo, linea, inicio, final, limites: linea.getBounds() };
+    this.capas.set(ruta.id, capas);
+    return capas;
+  }
 }
 
-/** Encuadra todas las rutas y el hotel. */
-export function encuadrar(mapa: L.Map, limites: L.LatLngBounds[], extra?: L.LatLng): void {
+function crearPanel(mapa: L.Map, nombre: string, z: number): HTMLElement {
+  const panel = mapa.getPane(nombre) ?? mapa.createPane(nombre);
+  panel.style.zIndex = String(z);
+  return panel;
+}
+
+/** Encuadra unos límites, dejando sitio para lo que tape el mapa por abajo (el panel en móvil). */
+export function encuadrar(mapa: L.Map, limites: L.LatLngBounds[], opciones: { extra?: L.LatLng; abajo?: number } = {}): void {
   const total = L.latLngBounds([]);
   for (const l of limites) total.extend(l);
-  if (extra) total.extend(extra);
-  if (total.isValid()) mapa.fitBounds(total, { padding: [24, 24], maxZoom: 15 });
+  if (opciones.extra) total.extend(opciones.extra);
+  if (!total.isValid()) return;
+  mapa.fitBounds(total, {
+    paddingTopLeft: [24, 24],
+    paddingBottomRight: [64, 24 + (opciones.abajo ?? 0)],
+    maxZoom: 15,
+  });
 }

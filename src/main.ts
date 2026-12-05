@@ -3,34 +3,48 @@ import 'leaflet/dist/leaflet.css';
 import './estilos.css';
 import L from 'leaflet';
 import { HOTEL } from './config';
+import { Estado } from './estado';
 import { crearMapa } from './map/mapa';
-import { dibujarRutas, encuadrar, type RutaDibujada } from './map/rutas';
+import { CapaRutas, encuadrar } from './map/rutas';
 import { RutasDelProyecto } from './store/route-store';
 import { mostrarAviso } from './ui/avisos';
-import { pintarErrorRutas, pintarListaRutas } from './ui/lista-rutas';
+import { Ficha } from './ui/ficha';
+import { ListaRutas, pintarErrorRutas } from './ui/lista-rutas';
 import { crearPanel } from './ui/panel';
 
 const { mapa } = crearMapa(document.getElementById('mapa')!);
 const panel = crearPanel(document.getElementById('panel')!, () => mapa.invalidateSize());
-const store = new RutasDelProyecto();
+const estado = new Estado();
+const capaRutas = new CapaRutas(mapa, estado);
+const lista = new ListaRutas(panel.seccionRutas, estado);
+const ficha = new Ficha(panel.ficha, estado, (pos) => capaRutas.moverCursor(pos));
 
-let dibujadas: RutaDibujada[] = [];
+// Ficha abierta o lista, según haya ruta seleccionada.
+estado.alCambiar(() => {
+  const ruta = estado.rutaSeleccionada;
+  if (!ruta) {
+    if (!panel.ficha.hidden) {
+      panel.mostrarFicha(false);
+      ficha.olvidar();
+    }
+    return;
+  }
+  const nueva = ficha.mostrar(ruta);
+  panel.mostrarFicha(true);
+  if (nueva) {
+    if (panel.altura() === 'recogido') panel.fijarAltura('medio');
+    const limites = capaRutas.limites(ruta.id);
+    if (limites) encuadrar(mapa, [limites], { abajo: panel.tapaMapa() });
+    ficha.enfocar();
+  }
+});
 
-store
+new RutasDelProyecto()
   .listar()
   .then((rutas) => {
-    dibujadas = dibujarRutas(mapa, rutas);
-    encuadrar(
-      mapa,
-      dibujadas.map((d) => d.limites),
-      L.latLng(HOTEL.lat, HOTEL.lon),
-    );
-    pintarListaRutas(panel.seccionRutas, rutas, (ruta) => {
-      const d = dibujadas.find((x) => x.ruta.id === ruta.id);
-      if (!d) return;
-      panel.fijarAltura('recogido');
-      mapa.fitBounds(d.limites, { padding: [32, 32] });
-    });
+    estado.cargar(rutas);
+    lista.construir();
+    encuadrar(mapa, capaRutas.limitesVisibles(), { extra: L.latLng(HOTEL.lat, HOTEL.lon) });
   })
   .catch((e: Error) => {
     pintarErrorRutas(panel.seccionRutas, 'No se han podido cargar las rutas.');
@@ -40,7 +54,7 @@ store
 // Para las pruebas automáticas y para depurar desde la consola.
 declare global {
   interface Window {
-    potesTracker?: { mapa: typeof mapa; rutas: () => RutaDibujada[] };
+    potesTracker?: { mapa: L.Map; estado: Estado; capaRutas: CapaRutas };
   }
 }
-window.potesTracker = { mapa, rutas: () => dibujadas };
+window.potesTracker = { mapa, estado, capaRutas };

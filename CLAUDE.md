@@ -211,7 +211,7 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 
 1. **Base del proyecto:** Vite + TS, Leaflet, capas base, Hotel del Oso, despliegue en GitHub Pages. *(Hecha)*
 2. **Módulo GPX y rutas:** parser, limpieza, tests con los valores de la sección 5, script de preparación y las dos rutas de ejemplo dibujadas. *(Hecha)*
-3. **Todo lo del prototipo de Manuel** (sección 1.1), con la lista, la ficha, el perfil y el punto que se mueve en el mapa.
+3. **Todo lo del prototipo de Manuel** (sección 1.1), con la lista, la ficha, el perfil y el punto que se mueve en el mapa. *(Hecha)*
 4. **Logística y capas de montaña** (6.1, 6.2, 6.3).
 5. **Offline y «Dónde estoy»** (6.4, 6.5) y app instalable.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
