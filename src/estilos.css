@@ -1,0 +1,297 @@
+:root {
+  --verde-oscuro: #1f3d2b;
+  --verde: #2f6b45;
+  --crema: #f4f1e8;
+  --texto: #1c1f1d;
+  --texto-suave: #4a524d;
+  --borde: #d3d6d1;
+  --fondo-panel: #ffffff;
+  --sombra: 0 -4px 18px rgb(0 0 0 / 0.18);
+  --tactil: 44px;
+
+  /* Alturas de la hoja inferior en móvil. */
+  --panel-recogido: calc(76px + env(safe-area-inset-bottom));
+  --panel-medio: 45dvh;
+  --panel-completo: 88dvh;
+  --ancho-panel-pc: 360px;
+
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--texto);
+  -webkit-text-size-adjust: 100%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ---------- Diseño en móvil: mapa a pantalla completa y hoja inferior ---------- */
+
+/* El mapa pasa por debajo de las esquinas redondeadas de la hoja. */
+#mapa {
+  position: fixed;
+  inset: 0 0 calc(var(--panel-recogido) - 16px) 0;
+  background: #dfe3dc;
+}
+
+#mapa .leaflet-bottom {
+  bottom: 16px;
+}
+
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--panel-recogido);
+  display: flex;
+  flex-direction: column;
+  background: var(--fondo-panel);
+  border-radius: 16px 16px 0 0;
+  box-shadow: var(--sombra);
+  z-index: 1000;
+  transition: height 0.25s ease;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.panel[data-altura='medio'] {
+  height: var(--panel-medio);
+}
+
+.panel[data-altura='completo'] {
+  height: var(--panel-completo);
+}
+
+.panel--arrastrando {
+  transition: none;
+}
+
+.panel__asa {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 24px;
+  padding: 10px 0 4px;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.panel__asa-barra {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: #9aa29c;
+}
+
+.panel__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 10px;
+  min-height: var(--tactil);
+  touch-action: none;
+  user-select: none;
+}
+
+.panel__logo {
+  flex: none;
+  border-radius: 8px;
+}
+
+.panel__titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--verde-oscuro);
+}
+
+.panel__contenido {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.panel[data-altura='recogido'] .panel__contenido {
+  visibility: hidden;
+}
+
+.seccion + .seccion {
+  margin-top: 20px;
+}
+
+.seccion__titulo {
+  margin: 8px 0;
+  padding-bottom: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--verde-oscuro);
+  border-bottom: 2px solid var(--borde);
+}
+
+.seccion__vacia {
+  margin: 8px 0;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+/* ---------- Diseño en PC: panel lateral a la izquierda ---------- */
+
+@media (min-width: 900px) {
+  #mapa {
+    inset: 0 0 0 var(--ancho-panel-pc);
+  }
+
+  #mapa .leaflet-bottom {
+    bottom: 0;
+  }
+
+  .panel,
+  .panel[data-altura] {
+    top: 0;
+    right: auto;
+    width: var(--ancho-panel-pc);
+    height: 100%;
+    border-radius: 0;
+    box-shadow: 2px 0 12px rgb(0 0 0 / 0.15);
+    transition: none;
+  }
+
+  .panel__asa {
+    display: none;
+  }
+
+  .panel__cabecera {
+    padding-top: 16px;
+    touch-action: auto;
+  }
+
+  .panel[data-altura='recogido'] .panel__contenido {
+    visibility: visible;
+  }
+}
+
+/* ---------- Mapa ---------- */
+
+.leaflet-container {
+  font: inherit;
+}
+
+/* Controles grandes y con buen contraste (se usan con guantes y al sol). */
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  width: var(--tactil);
+  height: var(--tactil);
+  line-height: var(--tactil);
+  font-size: 22px;
+  color: var(--texto);
+}
+
+.leaflet-touch .leaflet-control-layers-toggle,
+.leaflet-control-layers-toggle {
+  width: var(--tactil);
+  height: var(--tactil);
+}
+
+.leaflet-control-layers-expanded {
+  padding: 8px 12px;
+  font-size: 1rem;
+}
+
+.leaflet-control-layers-base label {
+  display: flex;
+  align-items: center;
+  min-height: var(--tactil);
+}
+
+.leaflet-control-layers-base input {
+  width: 20px;
+  height: 20px;
+  margin: 0 8px 0 0;
+}
+
+.leaflet-control-attribution {
+  font-size: 11px;
+}
+
+/* Pin del Hotel del Oso */
+.pin-hotel {
+  overflow: visible;
+}
+
+.pin-hotel__icono {
+  display: block;
+  width: 32px;
+  height: 42px;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4));
+}
+
+.pin-hotel__nombre {
+  position: absolute;
+  left: 36px;
+  top: 6px;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.95);
+  color: #5a2c12;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  pointer-events: none;
+}
+
+/* ---------- Avisos discretos ---------- */
+
+.avisos {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(92vw, 420px);
+  pointer-events: none;
+}
+
+.aviso {
+  pointer-events: auto;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgb(28 31 29 / 0.92);
+  color: #fff;
+  font-size: 0.9rem;
+  line-height: 1.35;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+  transition: opacity 0.3s ease;
+}
+
+.aviso--saliendo {
+  opacity: 0;
+}
+
+@media (min-width: 900px) {
+  .avisos {
+    left: calc(var(--ancho-panel-pc) + (100% - var(--ancho-panel-pc)) / 2);
+  }
+}

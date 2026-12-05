@@ -1,0 +1,147 @@
+import { NOMBRE_APP } from '../config';
+
+/**
+ * Armazón del panel: en móvil es una hoja inferior deslizable con tres alturas
+ * (recogida, media y completa); en PC es un panel lateral fijo a la izquierda.
+ * Las fases siguientes rellenan las secciones de rutas y la ficha.
+ */
+
+export type AlturaPanel = 'recogido' | 'medio' | 'completo';
+
+const ALTURAS: AlturaPanel[] = ['recogido', 'medio', 'completo'];
+const CONSULTA_PC = '(min-width: 900px)';
+
+export interface Panel {
+  elemento: HTMLElement;
+  seccionGrupo: HTMLElement;
+  seccionMias: HTMLElement;
+  fijarAltura(altura: AlturaPanel): void;
+}
+
+export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): Panel {
+  elemento.innerHTML = `
+    <button class="panel__asa" type="button" aria-label="Mostrar u ocultar el panel">
+      <span class="panel__asa-barra" aria-hidden="true"></span>
+    </button>
+    <header class="panel__cabecera">
+      <img class="panel__logo" src="${import.meta.env.BASE_URL}favicon.svg" alt="" width="32" height="32" />
+      <h1 class="panel__titulo">${NOMBRE_APP}</h1>
+    </header>
+    <div class="panel__contenido">
+      <section class="seccion" aria-labelledby="titulo-grupo">
+        <h2 class="seccion__titulo" id="titulo-grupo">Rutas del grupo</h2>
+        <div class="seccion__cuerpo" data-seccion="grupo">
+          <p class="seccion__vacia">Todavía no hay rutas del grupo cargadas.</p>
+        </div>
+      </section>
+      <section class="seccion" aria-labelledby="titulo-mias">
+        <h2 class="seccion__titulo" id="titulo-mias">Mis rutas</h2>
+        <div class="seccion__cuerpo" data-seccion="mias">
+          <p class="seccion__vacia">
+            Aquí podrás añadir tus propios GPX. Solo se guardan en este dispositivo
+            y no los ve nadie más del grupo.
+          </p>
+        </div>
+      </section>
+    </div>`;
+
+  const asa = elemento.querySelector<HTMLButtonElement>('.panel__asa')!;
+  const seccionGrupo = elemento.querySelector<HTMLElement>('[data-seccion="grupo"]')!;
+  const seccionMias = elemento.querySelector<HTMLElement>('[data-seccion="mias"]')!;
+
+  let altura: AlturaPanel = 'recogido';
+
+  const fijarAltura = (nueva: AlturaPanel) => {
+    altura = nueva;
+    elemento.dataset.altura = nueva;
+    asa.setAttribute('aria-expanded', String(nueva !== 'recogido'));
+  };
+  fijarAltura('recogido');
+
+  // Tocar el asa alterna entre recogido y medio (o recoge si está completo).
+  let arrastrado = false;
+  asa.addEventListener('click', () => {
+    if (arrastrado) return;
+    fijarAltura(altura === 'recogido' ? 'medio' : 'recogido');
+  });
+
+  activarArrastre(elemento, asa, () => altura, fijarAltura, (v) => (arrastrado = v));
+
+  // Avisar al mapa cuando cambia el diseño (móvil ↔ PC) para que recalcule su tamaño.
+  const pc = window.matchMedia(CONSULTA_PC);
+  pc.addEventListener('change', alCambiarTamano);
+
+  return { elemento, seccionGrupo, seccionMias, fijarAltura };
+}
+
+/** Arrastrar el asa (o la cabecera) mueve la hoja y la suelta en la altura más cercana. */
+function activarArrastre(
+  panel: HTMLElement,
+  asa: HTMLElement,
+  alturaActual: () => AlturaPanel,
+  fijarAltura: (a: AlturaPanel) => void,
+  marcarArrastre: (v: boolean) => void,
+): void {
+  const cabecera = panel.querySelector<HTMLElement>('.panel__cabecera')!;
+  let inicioY = 0;
+  let inicioAlto = 0;
+  let moviendo = false;
+
+  // Mide cada altura con un elemento oculto: así se resuelven calc(), dvh y env().
+  const sonda = document.createElement('div');
+  sonda.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;width:0;top:0';
+  document.body.append(sonda);
+  const alturaEnPx = (a: AlturaPanel): number => {
+    sonda.style.height = `var(--panel-${a})`;
+    return sonda.getBoundingClientRect().height;
+  };
+
+  const empezar = (e: PointerEvent) => {
+    if (window.matchMedia(CONSULTA_PC).matches) return;
+    inicioY = e.clientY;
+    inicioAlto = panel.getBoundingClientRect().height;
+    moviendo = false;
+    marcarArrastre(false);
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const mover = (e: PointerEvent) => {
+    if (!(e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) return;
+    const dy = inicioY - e.clientY;
+    if (!moviendo && Math.abs(dy) < 6) return;
+    moviendo = true;
+    marcarArrastre(true);
+    panel.classList.add('panel--arrastrando');
+    const min = alturaEnPx('recogido');
+    const max = alturaEnPx('completo');
+    panel.style.height = `${Math.min(max, Math.max(min, inicioAlto + dy))}px`;
+  };
+
+  const soltar = (e: PointerEvent) => {
+    const el = e.currentTarget as HTMLElement;
+    if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    panel.classList.remove('panel--arrastrando');
+    if (!moviendo) return;
+    const alto = panel.getBoundingClientRect().height;
+    panel.style.height = '';
+    let mejor: AlturaPanel = alturaActual();
+    let distancia = Infinity;
+    for (const a of ALTURAS) {
+      const d = Math.abs(alturaEnPx(a) - alto);
+      if (d < distancia) {
+        distancia = d;
+        mejor = a;
+      }
+    }
+    fijarAltura(mejor);
+    // El click que sigue a un arrastre no debe alternar la altura.
+    setTimeout(() => marcarArrastre(false), 0);
+  };
+
+  for (const el of [asa, cabecera]) {
+    el.addEventListener('pointerdown', empezar);
+    el.addEventListener('pointermove', mover);
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+  }
+}
