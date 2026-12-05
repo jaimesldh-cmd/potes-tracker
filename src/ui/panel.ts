@@ -3,7 +3,7 @@ import { NOMBRE_APP } from '../config';
 /**
  * Armazón del panel: en móvil es una hoja inferior deslizable con tres alturas
  * (recogida, media y completa); en PC es un panel lateral fijo a la izquierda.
- * Las fases siguientes rellenan las secciones de rutas y la ficha.
+ * Las fases siguientes rellenan la lista de rutas y la ficha.
  */
 
 export type AlturaPanel = 'recogido' | 'medio' | 'completo';
@@ -13,8 +13,7 @@ const CONSULTA_PC = '(min-width: 900px)';
 
 export interface Panel {
   elemento: HTMLElement;
-  seccionGrupo: HTMLElement;
-  seccionMias: HTMLElement;
+  seccionRutas: HTMLElement;
   fijarAltura(altura: AlturaPanel): void;
 }
 
@@ -28,26 +27,16 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
       <h1 class="panel__titulo">${NOMBRE_APP}</h1>
     </header>
     <div class="panel__contenido">
-      <section class="seccion" aria-labelledby="titulo-grupo">
-        <h2 class="seccion__titulo" id="titulo-grupo">Rutas del grupo</h2>
-        <div class="seccion__cuerpo" data-seccion="grupo">
-          <p class="seccion__vacia">Todavía no hay rutas del grupo cargadas.</p>
-        </div>
-      </section>
-      <section class="seccion" aria-labelledby="titulo-mias">
-        <h2 class="seccion__titulo" id="titulo-mias">Mis rutas</h2>
-        <div class="seccion__cuerpo" data-seccion="mias">
-          <p class="seccion__vacia">
-            Aquí podrás añadir tus propios GPX. Solo se guardan en este dispositivo
-            y no los ve nadie más del grupo.
-          </p>
+      <section class="seccion" aria-labelledby="titulo-rutas">
+        <h2 class="seccion__titulo" id="titulo-rutas">Rutas</h2>
+        <div class="seccion__cuerpo" data-seccion="rutas">
+          <p class="seccion__vacia">Todavía no hay rutas cargadas.</p>
         </div>
       </section>
     </div>`;
 
   const asa = elemento.querySelector<HTMLButtonElement>('.panel__asa')!;
-  const seccionGrupo = elemento.querySelector<HTMLElement>('[data-seccion="grupo"]')!;
-  const seccionMias = elemento.querySelector<HTMLElement>('[data-seccion="mias"]')!;
+  const seccionRutas = elemento.querySelector<HTMLElement>('[data-seccion="rutas"]')!;
 
   let altura: AlturaPanel = 'recogido';
 
@@ -71,7 +60,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   const pc = window.matchMedia(CONSULTA_PC);
   pc.addEventListener('change', alCambiarTamano);
 
-  return { elemento, seccionGrupo, seccionMias, fijarAltura };
+  return { elemento, seccionRutas, fijarAltura };
 }
 
 /** Arrastrar el asa (o la cabecera) mueve la hoja y la suelta en la altura más cercana. */

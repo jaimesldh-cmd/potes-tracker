@@ -92,7 +92,7 @@ test('avisa con discreción si un mapa no carga', async ({ page }) => {
 test('panel: hoja inferior en móvil y lateral en PC', async ({ page }, info) => {
   await page.goto('./');
   const panel = page.locator('#panel');
-  const contenido = page.getByRole('heading', { name: 'Rutas del grupo' });
+  const contenido = page.getByRole('heading', { name: 'Rutas', exact: true });
 
   if (info.project.name === 'movil') {
     await expect(panel).toHaveAttribute('data-altura', 'recogido');
@@ -100,7 +100,6 @@ test('panel: hoja inferior en móvil y lateral en PC', async ({ page }, info) =>
     await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
     await expect(panel).toHaveAttribute('data-altura', 'medio');
     await expect(contenido).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Mis rutas' })).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${CAPTURAS}/movil-panel-medio.png` });
 
@@ -116,7 +115,6 @@ test('panel: hoja inferior en móvil y lateral en PC', async ({ page }, info) =>
     expect(caja!.x).toBe(0);
     expect(caja!.width).toBe(360);
     await expect(contenido).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Mis rutas' })).toBeVisible();
   }
 
   // Los botones del mapa miden al menos 44 px (en PC, el de capas, antes de pasar el ratón).
