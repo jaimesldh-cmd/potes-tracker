@@ -1160,3 +1160,65 @@ body {
   font-weight: 700;
   white-space: nowrap;
 }
+
+.seguimiento--entra {
+  animation: entra-tarjeta 0.35s ease-out;
+}
+
+@keyframes entra-tarjeta {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seguimiento--entra {
+    animation: none;
+  }
+}
+
+.seguimiento__simulacion {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e7f5ff;
+  color: #1864ab;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.seguimiento__barra {
+  height: 6px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #e9ecef;
+}
+
+.seguimiento__barra > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #2f9e44;
+  transition: width 0.4s ease;
+}
+
+.seguimiento__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Con la ruta iniciada, los avisos van abajo para no tapar la tarjeta. */
+.con-ruta-iniciada .avisos {
+  top: auto;
+  bottom: calc(var(--panel-recogido) + 40px);
+}
+
+@media (min-width: 900px) {
+  .con-ruta-iniciada .avisos {
+    bottom: 40px;
+  }
+}

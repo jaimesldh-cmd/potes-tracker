@@ -37,3 +37,15 @@ describe('perfil de altitud', () => {
     expect(pasoEje(800, 4, [50, 100, 200, 250, 500])).toBe(200);
   });
 });
+
+describe('lineasHastaKm', () => {
+  it('corta el trazado en el km y separa los tramos', async () => {
+    const { lineasHastaKm } = await import('./perfil-datos');
+    const puntos = [0, 1, 2, 3].map((i) => ({ km: i, ele: 0, lat: i, lon: 0, tramo: i < 2 ? 0 : 1 }));
+    expect(lineasHastaKm(puntos, 2.5)).toEqual([
+      [[0, 0], [1, 0]],
+      [[2, 0], [2.5, 0]],
+    ]);
+    expect(lineasHastaKm(puntos, 0)).toEqual([[[0, 0], [0, 0]]]);
+  });
+});

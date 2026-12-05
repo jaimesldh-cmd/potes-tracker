@@ -74,8 +74,15 @@ export class CapaPosicion {
   /** Empieza a seguir tu posición (lo usa también «Iniciar ruta»). */
   seguir(): void {
     this.siguiendo = true;
+    this.primera = true;
     this.gps.iniciar();
     this.centrar();
+    this.pintarBoton();
+  }
+
+  /** Deja de mover el mapa contigo (p. ej. para enseñar la ruta entera). */
+  soltar(): void {
+    this.siguiendo = false;
     this.pintarBoton();
   }
 
@@ -83,6 +90,10 @@ export class CapaPosicion {
     if (!this.gps.activo) {
       this.primera = true;
       this.seguir();
+    } else if (this.gps.simulando) {
+      this.siguiendo = !this.siguiendo;
+      if (this.siguiendo) this.centrar();
+      this.pintarBoton();
     } else if (!this.siguiendo) {
       this.siguiendo = true;
       this.centrar();

@@ -27,6 +27,7 @@ interface Capas {
 export class CapaRutas {
   private capas = new Map<string, Capas>();
   private cursor: L.CircleMarker;
+  private hecho: L.Polyline | null = null;
 
   constructor(
     private readonly mapa: L.Map,
@@ -66,6 +67,32 @@ export class CapaRutas {
     }
     this.cursor.setLatLng(posicion);
     if (!this.mapa.hasLayer(this.cursor)) this.cursor.addTo(this.mapa);
+  }
+
+  /**
+   * Con la ruta iniciada, lo ya andado se pinta en gris por encima (cada tramo aparte).
+   * `lineas` son los trozos hechos; vacío o null lo quita.
+   */
+  marcarHecho(lineas: [number, number][][] | null): void {
+    if (!lineas || lineas.every((l) => l.length < 2)) {
+      this.hecho?.remove();
+      this.hecho = null;
+      return;
+    }
+    if (!this.hecho) {
+      this.hecho = L.polyline([], {
+        pane: PANEL_RUTAS,
+        color: '#495057',
+        weight: 6,
+        opacity: 0.9,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+        className: 'ruta__hecho',
+      }).addTo(this.mapa);
+    }
+    this.hecho.setLatLngs(lineas);
+    this.hecho.bringToFront();
   }
 
   private pintar(): void {

@@ -1,10 +1,14 @@
+import L from 'leaflet';
 import { nombreGenerico } from '../capas/descripcion';
 import type { IdCapa, Sitio } from '../capas/tipos';
 import type { Estado } from '../estado';
 import type { CapaPosicion } from '../map/posicion';
+import type { CapaRutas } from '../map/rutas';
+import { mostrarAviso } from '../ui/avisos';
+import { destinoInicio, enlacesNavegacion } from '../ui/navegacion';
 import type { Ruta } from '../store/tipos';
 import { desnivel, duracion, kilometros } from '../ui/formato';
-import { puntosPerfil, type PuntoPerfil } from '../ui/perfil-datos';
+import { lineasHastaKm, puntosPerfil, type PuntoPerfil } from '../ui/perfil-datos';
 import type { Gps } from './gps';
 import { calcularProgreso, type Progreso } from './progreso';
 import type { Ritmo } from './ritmo';
@@ -28,14 +32,24 @@ export interface DependenciasSeguimiento {
   posicion: CapaPosicion;
   ritmo: () => Ritmo;
   sitio: (capa: IdCapa, id: string) => Sitio | undefined;
+  mapa: L.Map;
+  capaRutas: CapaRutas;
+  /** Píxeles del mapa que tapa el panel por abajo. */
+  tapaMapa: () => number;
   /** Al iniciar, para dejar el mapa a la vista (en móvil, recoger el panel). */
   alIniciar: () => void;
 }
+
+/** Paso de la simulación: unos 150 m cada medio segundo. */
+const PASO_SIMULACION_KM = 0.15;
 
 export class RutaIniciada {
   private ruta: Ruta | null = null;
   private puntos: PuntoPerfil[] = [];
   private kmAnterior: number | null = null;
+  /** Si en la última posición estabas lejos de la ruta (null: aún no se sabe). */
+  private estabaLejos: boolean | null = null;
+  private haciaInicio: L.Polyline;
   private tarjeta: HTMLElement;
   private bloqueoPantalla: WakeLockSentinel | null = null;
   private quitarGps: (() => void) | null = null;
@@ -52,9 +66,18 @@ export class RutaIniciada {
       <div class="seguimiento__cabecera">
         <span class="seguimiento__vivo" aria-hidden="true"></span>
         <p class="seguimiento__nombre"></p>
+        <span class="seguimiento__simulacion" hidden>Simulación</span>
         <button type="button" class="boton boton--pequeno seguimiento__terminar">Terminar</button>
       </div>
+      <div class="seguimiento__barra" hidden><span></span></div>
       <div class="seguimiento__cuerpo" aria-live="polite"></div>`;
+    this.haciaInicio = L.polyline([], {
+      color: '#1c7ed6',
+      weight: 3,
+      dashArray: '2 8',
+      lineCap: 'round',
+      interactive: false,
+    });
     this.tarjeta.querySelector('.seguimiento__terminar')!.addEventListener('click', () => this.terminar());
     document.getElementById('app')!.append(this.tarjeta);
 
@@ -74,6 +97,7 @@ export class RutaIniciada {
     this.ruta = ruta;
     this.puntos = puntosPerfil(ruta);
     this.kmAnterior = null;
+    this.estabaLejos = null;
     this.ultimo = null;
     guardar(id);
 
@@ -87,10 +111,41 @@ export class RutaIniciada {
 
     this.tarjeta.querySelector('.seguimiento__nombre')!.textContent = ruta.nombre;
     this.tarjeta.hidden = false;
+    this.tarjeta.classList.remove('seguimiento--entra');
+    void this.tarjeta.offsetWidth; // reinicia la animación de entrada
+    this.tarjeta.classList.add('seguimiento--entra');
     document.body.classList.add('con-ruta-iniciada');
     this.dep.alIniciar();
+    this.pintarSimulacion();
+    mostrarAviso(`Ruta iniciada: ${ruta.nombre}. El punto azul eres tú.`);
     this.calcular();
     this.avisar();
+  }
+
+  /** Recorre la ruta con posiciones de mentira para ver cómo será (sin salir de casa). */
+  simular(): void {
+    const ruta = this.ruta;
+    if (!ruta) return;
+    const posiciones: [number, number][] = [];
+    let siguiente = 0;
+    for (const p of this.puntos) {
+      if (p.km >= siguiente) {
+        posiciones.push([p.lat, p.lon]);
+        siguiente = p.km + PASO_SIMULACION_KM;
+      }
+    }
+    const ultimo = this.puntos[this.puntos.length - 1];
+    posiciones.push([ultimo.lat, ultimo.lon]);
+    this.kmAnterior = null;
+    this.estabaLejos = null;
+    this.dep.gps.simular(posiciones);
+    this.dep.posicion.seguir();
+    this.pintarSimulacion();
+    mostrarAviso('Simulación: así se verá cuando estéis en la ruta. «Terminar» la para.');
+  }
+
+  private pintarSimulacion(): void {
+    this.tarjeta.querySelector<HTMLElement>('.seguimiento__simulacion')!.hidden = !this.dep.gps.simulando;
   }
 
   terminar(): void {
@@ -102,6 +157,8 @@ export class RutaIniciada {
     this.quitarGps = null;
     this.dep.posicion.bloqueado = false;
     this.dep.gps.parar();
+    this.dep.capaRutas.marcarHecho(null);
+    this.haciaInicio.remove();
     void this.bloqueoPantalla?.release().catch(() => undefined);
     this.bloqueoPantalla = null;
     this.tarjeta.hidden = true;
@@ -134,6 +191,7 @@ export class RutaIniciada {
     const cuerpo = this.tarjeta.querySelector<HTMLElement>('.seguimiento__cuerpo')!;
     const pos = this.dep.gps.ultima;
     if (!this.dep.gps.activo) {
+      this.tarjeta.querySelector<HTMLElement>('.seguimiento__barra')!.hidden = true;
       cuerpo.replaceChildren(
         linea('El GPS está apagado o sin permiso.', 'seguimiento__linea--aviso'),
         linea('Pulsa el botón de ubicación del mapa para volver a intentarlo.', 'seguimiento__linea--suave'),
@@ -144,19 +202,40 @@ export class RutaIniciada {
       cuerpo.replaceChildren(linea('Buscando señal GPS…', 'seguimiento__linea--suave'));
       return;
     }
-    const p = calcularProgreso(this.puntos, ruta.enRuta ?? [], this.dep.ritmo(), pos.lat, pos.lon, this.kmAnterior);
+    const p = calcularProgreso(this.puntos, ruta.enRuta ?? [], this.dep.ritmo(), pos.lat, pos.lon, this.kmAnterior, ruta.estadisticas.distancia);
     this.ultimo = p;
     if (!p.lejos) this.kmAnterior = p.enRuta.km;
-    this.tarjeta.classList.toggle('seguimiento--fuera', p.fuera);
+    this.tarjeta.classList.toggle('seguimiento--fuera', p.fuera && !p.lejos);
     cuerpo.replaceChildren(...this.lineas(p));
+    this.pintarMapa(p, pos.lat, pos.lon);
+    const barra = this.tarjeta.querySelector<HTMLElement>('.seguimiento__barra')!;
+    barra.hidden = p.lejos;
+    barra.querySelector('span')!.style.width = `${Math.round((p.kmHechos / p.kmTotal) * 100)}%`;
     for (const fn of this.oyentesProgreso) fn(p, ruta);
   }
 
   private lineas(p: Progreso): HTMLElement[] {
     if (p.lejos) {
+      const ruta = this.ruta!;
+      const destino = destinoInicio(ruta);
+      const botones = document.createElement('div');
+      botones.className = 'seguimiento__botones';
+      const ir = document.createElement('a');
+      ir.className = 'boton boton--pequeno boton--principal';
+      ir.textContent = 'Cómo llegar al inicio';
+      ir.href = enlacesNavegacion(destino.lat, destino.lon, `Inicio: ${ruta.nombre}`)[0].url;
+      ir.target = '_blank';
+      ir.rel = 'noopener';
+      const sim = document.createElement('button');
+      sim.type = 'button';
+      sim.className = 'boton boton--pequeno';
+      sim.textContent = 'Ver simulación';
+      sim.addEventListener('click', () => this.simular());
+      botones.append(ir, sim);
       return [
         linea(`Estás a ${kilometros(p.alInicio)} del inicio, en línea recta.`),
-        linea('Cuando llegues a la ruta empezará a contar.', 'seguimiento__linea--suave'),
+        linea('Cuando llegues, el punto azul irá avanzando por la ruta y aquí verás lo que queda.', 'seguimiento__linea--suave'),
+        botones,
       ];
     }
     const salida = [
@@ -178,6 +257,38 @@ export class RutaIniciada {
     }
     if (p.fuera) salida.push(linea(`Te has alejado ${Math.round(p.enRuta.distancia)} m del camino`, 'seguimiento__linea--aviso'));
     return salida;
+  }
+
+  /**
+   * Mapa: lejos de la ruta, se ve la ruta entera y una línea de puntos hasta el inicio;
+   * en la ruta, el mapa te sigue y lo andado se pinta en gris.
+   */
+  private pintarMapa(p: Progreso, lat: number, lon: number): void {
+    const { mapa, capaRutas, posicion } = this.dep;
+    if (p.lejos) {
+      capaRutas.marcarHecho(null);
+      this.haciaInicio.setLatLngs([[lat, lon], [this.puntos[0].lat, this.puntos[0].lon]]);
+      if (!mapa.hasLayer(this.haciaInicio)) this.haciaInicio.addTo(mapa);
+      if (this.estabaLejos !== true) {
+        // Al empezar lejos: enseñar dónde estás tú y dónde está la ruta.
+        posicion.soltar();
+        const limites = capaRutas.limites(this.ruta!.id);
+        if (limites) {
+          const arriba = this.tarjeta.getBoundingClientRect().bottom - mapa.getContainer().getBoundingClientRect().top;
+          mapa.fitBounds(L.latLngBounds([[lat, lon]]).extend(limites), {
+            paddingTopLeft: [24, Math.max(24, arriba + 16)],
+            paddingBottomRight: [64, 24 + this.dep.tapaMapa()],
+            maxZoom: 15,
+          });
+        }
+      }
+    } else {
+      this.haciaInicio.remove();
+      capaRutas.marcarHecho(lineasHastaKm(this.puntos, p.enRuta.km));
+      // Al llegar a la ruta, el mapa empieza a seguirte.
+      if (this.estabaLejos !== false && !posicion.siguiendo) posicion.seguir();
+    }
+    this.estabaLejos = p.lejos;
   }
 
   private async mantenerPantalla(): Promise<void> {

@@ -99,10 +99,16 @@ export function calcularProgreso(
   lat: number,
   lon: number,
   kmAnterior: number | null = null,
+  distanciaReal: number | null = null,
 ): Progreso {
   const punto = puntoMasCercano(puntos, lat, lon, kmAnterior);
-  const kmTotal = puntos[puntos.length - 1].km;
-  const kmHechos = Math.min(kmTotal, Math.max(0, punto.km));
+  const kmTrazado = puntos[puntos.length - 1].km;
+  const kmEnTrazado = Math.min(kmTrazado, Math.max(0, punto.km));
+  // El trazado está simplificado y mide algo menos que la ruta: se escalan los km
+  // para que hecho + queda sume lo mismo que dice la ficha.
+  const escala = distanciaReal && kmTrazado > 0 ? distanciaReal / 1000 / kmTrazado : 1;
+  const kmTotal = kmTrazado * escala;
+  const kmHechos = kmEnTrazado * escala;
   const kmQuedan = Math.max(0, kmTotal - kmHechos);
 
   // Desnivel que queda: desde el punto actual hasta el final, tramo a tramo.
@@ -116,7 +122,7 @@ export function calcularProgreso(
     bajadaQueda += b;
   };
   for (const p of puntos) {
-    if (p.km <= kmHechos) continue;
+    if (p.km <= kmEnTrazado) continue;
     if (tramo !== null && p.tramo !== tramo) {
       cerrar();
       altitudes = [];
@@ -126,7 +132,7 @@ export function calcularProgreso(
   }
   cerrar();
 
-  const siguiente = enRuta.filter((s) => s.km >= kmHechos - 0.05).sort((a, b) => a.km - b.km)[0];
+  const siguiente = enRuta.filter((s) => s.km >= kmEnTrazado - 0.05).sort((a, b) => a.km - b.km)[0];
   const primero = puntos[0];
   const cos = Math.cos((lat * Math.PI) / 180);
   const alInicio = Math.hypot((primero.lon - lon) * cos * M_GRADO, (primero.lat - lat) * M_GRADO);
@@ -142,6 +148,6 @@ export function calcularProgreso(
     fuera: punto.distancia > FUERA_DE_RUTA,
     lejos: punto.distancia > LEJOS_DE_RUTA,
     alInicio,
-    proximo: siguiente ? { sitio: siguiente, faltan: Math.max(0, siguiente.km - kmHechos) } : null,
+    proximo: siguiente ? { sitio: siguiente, faltan: Math.max(0, siguiente.km - kmEnTrazado) * escala } : null,
   };
 }

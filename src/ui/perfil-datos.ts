@@ -55,3 +55,23 @@ export function enKm(puntos: PuntoPerfil[], km: number): PuntoPerfil {
 export function pasoEje(rango: number, maximo: number, pasos: number[]): number {
   return pasos.find((p) => rango / p <= maximo) ?? pasos[pasos.length - 1];
 }
+
+/** Trozos del trazado desde el inicio hasta un km (uno por tramo), para pintar lo ya andado. */
+export function lineasHastaKm(puntos: PuntoPerfil[], km: number): [number, number][][] {
+  const lineas: [number, number][][] = [];
+  let actual: [number, number][] = [];
+  let tramo = -1;
+  for (const p of puntos) {
+    if (p.km > km) break;
+    if (p.tramo !== tramo) {
+      if (actual.length) lineas.push(actual);
+      actual = [];
+      tramo = p.tramo;
+    }
+    actual.push([p.lat, p.lon]);
+  }
+  const fin = enKm(puntos, km);
+  if (fin.tramo === tramo) actual.push([fin.lat, fin.lon]);
+  if (actual.length) lineas.push(actual);
+  return lineas;
+}

@@ -86,6 +86,28 @@ test('lejos de la ruta dice a cuánto está el inicio', async ({ page, context }
   await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
   await page.getByRole('button', { name: 'Iniciar ruta' }).click();
   await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toContainText(/Estás a \d+,\d km del inicio/);
+  // Se ve la ruta entera, tu posición y una línea de puntos hasta el inicio.
+  await expect(page.locator('path[stroke-dasharray="2 8"]')).toHaveCount(1);
+  const todo = await page.evaluate(() => {
+    const { mapa, capaRutas } = window.potesTracker!;
+    return mapa.getBounds().contains(capaRutas.limites('fuente-de-cosgaya')!) && mapa.getBounds().contains([43.3, -4.6]);
+  });
+  expect(todo).toBe(true);
+  const tarjeta = page.getByRole('region', { name: 'Ruta iniciada' });
+  await expect(tarjeta.getByRole('link', { name: 'Cómo llegar al inicio' })).toHaveAttribute('href', /google\.com\/maps/);
+
+  // «Ver simulación»: el punto avanza por la ruta, lo andado se pinta en gris y la barra crece.
+  await tarjeta.getByRole('button', { name: 'Ver simulación' }).click();
+  await expect(tarjeta.getByText('Simulación', { exact: true })).toBeVisible();
+  await expect(tarjeta).toContainText('Quedan');
+  await expect(page.locator('path.ruta__hecho')).toHaveCount(1);
+  await expect(page.locator('path[stroke-dasharray="2 8"]')).toHaveCount(0);
+  await expect
+    .poll(async () => Number((await tarjeta.locator('.seguimiento__barra span').getAttribute('style'))?.match(/(\d+)%/)?.[1] ?? 0))
+    .toBeGreaterThan(5);
+  // Hecho + quedan = longitud de la ruta (16,8 km).
+  const [hecho, quedan] = await tarjeta.locator('dd').evaluateAll((d) => d.slice(0, 2).map((e) => Number(e.textContent!.replace(' km', '').replace(',', '.'))));
+  expect(hecho + quedan).toBeCloseTo(16.8, 0);
   // En la ficha el botón pasa a «Terminar ruta».
   if (info.project.name === 'movil') await page.getByRole('button', { name: 'Mostrar u ocultar el panel' }).click();
   await page.getByRole('button', { name: 'Terminar ruta' }).click();

@@ -58,6 +58,14 @@ describe('calcularProgreso', () => {
     expect(p.tiempoQueda).toBeCloseTo(tiempoEstimado(RITMO_POR_DEFECTO, 700, 70, 0), 0);
   });
 
+  it('escala los km a la distancia real de la ruta', () => {
+    const p = calcularProgreso(recta(), [], RITMO_POR_DEFECTO, 43 + 300 * M, -4.7, null, 1100);
+    expect(p.kmTotal).toBeCloseTo(1.1, 3);
+    expect(p.kmHechos).toBeCloseTo(0.33, 3);
+    expect(p.kmQuedan).toBeCloseTo(0.77, 3);
+    expect(p.enRuta.km).toBeCloseTo(0.3, 3);
+  });
+
   it('avisa si te sales del camino o estás lejos', () => {
     const cos = Math.cos((43 * Math.PI) / 180);
     const fuera = calcularProgreso(recta(), [], RITMO_POR_DEFECTO, 43 + 300 * M, -4.7 + (150 * M) / cos);

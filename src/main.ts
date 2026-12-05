@@ -36,6 +36,9 @@ const rutaIniciada = new RutaIniciada({
   posicion,
   ritmo: () => ritmo,
   sitio: (capa, id) => capasMontana.sitio(capa, id),
+  mapa,
+  capaRutas,
+  tapaMapa: () => panel.tapaMapa(),
   alIniciar: () => {
     // En el móvil, el panel se recoge para ver el mapa.
     if (panel.tapaMapa() > 0) panel.fijarAltura('recogido');

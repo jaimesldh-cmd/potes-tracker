@@ -201,6 +201,7 @@ Petición expresa del usuario (5 dic 2026): tiene que haber un botón **«Inicia
 - Mantener la pantalla encendida mientras la ruta está iniciada si el navegador lo permite (Wake Lock).
 - Con una ruta seleccionada, se calcula el punto más cercano del trazado y se muestra: **km hechos y km que quedan, desnivel que queda (+/−), tiempo estimado restante y próxima fuente o refugio por delante**.
 - Aviso si te alejas más de unos 100 m del trazado.
+- Hecho así (5 dic 2026, tras decir el usuario que lejos de la ruta quedaba «cutre»): al iniciar, la tarjeta entra con animación y un aviso; lejos de la ruta se encuadra la ruta y tu posición con una línea de puntos al inicio, «Cómo llegar al inicio» y «Ver simulación» (recorre la ruta con posiciones falsas). En la ruta, lo andado en gris y barra de progreso. Los km de la tarjeta se escalan a la distancia real (el trazado simplificado mide algo menos).
 - El tiempo restante se estima con el ritmo real del grupo (calculado de sus GPX, en llano y en subida o bajada), no con una fórmula genérica.
 - Más adelante (6.7, obligatorio): con la ruta iniciada, enseñar (si está encendido) las fotos de otros años al pasar por donde se hicieron. Dejar la vista de «ruta iniciada» preparada para añadir avisos de cercanía.
 
