@@ -2,13 +2,17 @@ import { NOMBRE_APP } from '../config';
 
 /**
  * Armazón del panel.
- * - En móvil es una pantalla completa que se abre por encima del mapa: desde el botón
- *   ☰ (menú: rutas, qué ver, mapa sin conexión) o al tocar una ruta (su ficha).
- *   El gesto o botón «atrás» del móvil la cierra.
+ * - En móvil se abre por encima del mapa: desde el botón ☰ como un cajón que entra por
+ *   la izquierda (menú: rutas, qué ver, mapa sin conexión, cada uno plegable) o, al
+ *   tocar una ruta, su ficha a pantalla completa desde abajo.
+ *   El gesto o botón «atrás» del móvil lo cierra.
  * - En PC es un panel lateral fijo a la izquierda, siempre a la vista.
  */
 
 const CONSULTA_PC = '(min-width: 900px)';
+const CLAVE_SECCIONES = 'potes-tracker:secciones';
+/** Abiertas la primera vez: solo las rutas. */
+const SECCIONES_POR_DEFECTO: Record<string, boolean> = { rutas: true, ver: false, 'sin-conexion': false };
 
 export interface Panel {
   elemento: HTMLElement;
@@ -39,20 +43,9 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     </header>
     <div class="panel__contenido">
       <div data-vista="lista">
-        <section class="seccion" aria-labelledby="titulo-rutas">
-          <h2 class="seccion__titulo" id="titulo-rutas">Rutas</h2>
-          <div class="seccion__cuerpo" data-seccion="rutas">
-            <p class="seccion__vacia">Cargando rutas…</p>
-          </div>
-        </section>
-        <section class="seccion" aria-labelledby="titulo-ver">
-          <h2 class="seccion__titulo" id="titulo-ver">Qué ver en el mapa</h2>
-          <div class="seccion__cuerpo" data-seccion="ver"></div>
-        </section>
-        <section class="seccion" aria-labelledby="titulo-sin-conexion">
-          <h2 class="seccion__titulo" id="titulo-sin-conexion">Mapa sin conexión</h2>
-          <div class="seccion__cuerpo" data-seccion="sin-conexion"></div>
-        </section>
+        ${seccion('rutas', 'Rutas')}
+        ${seccion('ver', 'Qué ver en el mapa')}
+        ${seccion('sin-conexion', 'Mapa sin conexión')}
       </div>
       <article class="ficha" data-vista="ficha" hidden></article>
     </div>`;
@@ -66,6 +59,21 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     alCambiarTamano();
     pintar();
   });
+
+  q('[data-seccion="rutas"]').innerHTML = '<p class="seccion__vacia">Cargando rutas…</p>';
+
+  // Cada apartado se abre y se cierra, y se recuerda cómo se dejó.
+  const guardadas = leerSecciones();
+  for (const d of elemento.querySelectorAll<HTMLDetailsElement>('details[data-plegable]')) {
+    const id = d.dataset.plegable!;
+    d.open = guardadas[id] ?? SECCIONES_POR_DEFECTO[id] ?? false;
+    d.addEventListener('toggle', () => guardarSeccion(id, d.open));
+  }
+
+  // Fondo oscuro detrás del cajón del menú: tocarlo lo cierra.
+  const velo = document.createElement('div');
+  velo.className = 'velo';
+  document.getElementById('app')!.append(velo);
 
   // Botón ☰ sobre el mapa (solo en móvil).
   const menu = document.createElement('button');
@@ -88,8 +96,11 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     elemento.toggleAttribute('inert', !abierto && !pc.matches);
   };
 
-  const abrir = () => {
-    if (pc.matches || abierto) return;
+  const abrir = (modo: 'menu' | 'ficha') => {
+    if (pc.matches) return;
+    elemento.classList.toggle('panel--menu', modo === 'menu');
+    document.body.classList.toggle('menu-abierto', modo === 'menu');
+    if (abierto) return;
     abierto = true;
     // Una entrada en el historial, para que «atrás» cierre el panel y no salga de la app.
     history.pushState({ potesPanel: true }, '');
@@ -121,9 +132,10 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   menu.addEventListener('click', () => {
     fichaDesdeMenu = false;
     mostrarVista(false);
-    abrir();
+    abrir('menu');
   });
   q('.panel__cerrar').addEventListener('click', cerrarUsuario);
+  velo.addEventListener('click', cerrarUsuario);
 
   const mostrarVista = (conFicha: boolean) => {
     lista.hidden = conFicha;
@@ -136,7 +148,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     if (visible) {
       if (ficha.hidden) fichaDesdeMenu = abierto && !lista.hidden;
       mostrarVista(true);
-      abrir();
+      abrir('ficha');
     } else {
       mostrarVista(false);
       // Si la ficha se abrió desde el mapa, al cerrarla se vuelve al mapa.
@@ -159,4 +171,29 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     esPc: () => pc.matches,
     alCerrar: (fn) => oyentes.push(fn),
   };
+}
+
+function seccion(id: string, titulo: string): string {
+  return `
+        <details class="seccion" data-plegable="${id}">
+          <summary class="seccion__titulo"><h2 class="seccion__h2">${titulo}</h2></summary>
+          <div class="seccion__cuerpo" data-seccion="${id}"></div>
+        </details>`;
+}
+
+function leerSecciones(): Record<string, boolean> {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLAVE_SECCIONES) ?? '{}') as unknown;
+    return v && typeof v === 'object' ? (v as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function guardarSeccion(id: string, abierta: boolean): void {
+  try {
+    localStorage.setItem(CLAVE_SECCIONES, JSON.stringify({ ...leerSecciones(), [id]: abierta }));
+  } catch {
+    // sin almacenamiento
+  }
 }

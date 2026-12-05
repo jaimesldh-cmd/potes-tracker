@@ -59,7 +59,7 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 ## Qué hace la app
 
 - **Mapa** con satélite por defecto y selector de mapas; pin fijo del Hotel del Oso. Los créditos de los mapas, plegados en un botón «i».
-- **En el móvil**: mapa a pantalla completa con las **tarjetas de las rutas abajo**. Al pasarlas con el dedo, el mapa enseña esa ruta; al tocar una, se abre su ficha a pantalla completa. El botón **☰** abre el menú (rutas, qué ver en el mapa, mapa sin conexión). El «atrás» del móvil vuelve al mapa. En PC, todo en el panel de la izquierda.
+- **En el móvil**: mapa a pantalla completa con las **tarjetas de las rutas abajo**. Al pasarlas con el dedo, el mapa enseña esa ruta; al tocar una, se abre su ficha a pantalla completa. El botón **☰** abre el menú desde la izquierda, con apartados que se abren y cierran (Rutas, Qué ver en el mapa, Mapa sin conexión; se recuerda cuáles dejaste abiertos). Sin botones + y − (se acerca con los dedos). Debajo de las tarjetas, la escala (la rayita «1 km» mide en el mapa esa distancia) y la «i» de los créditos. El «atrás» del móvil vuelve al mapa. En PC, todo en el panel de la izquierda.
 - **Rutas** de colores con halo blanco; bolita verde en el inicio y roja en el final («Inicio · nombre» / «Final · nombre» al pasar el cursor).
 - **Lista** con casillas para mostrar u ocultar, «Todas», «Ninguna» y «N de M visibles». Las rutas ocultas se recuerdan en el dispositivo.
 - **Ficha** al tocar una ruta (en el mapa o en la lista): fecha, longitud, desnivel, tiempo total, en movimiento y altitud, con × (o Escape) para cerrar.

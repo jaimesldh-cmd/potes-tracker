@@ -246,6 +246,8 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
 
 - **Pensada primero para el móvil**: mapa a pantalla completa con **tarjetas de las rutas abajo** que se pasan con el dedo (la del centro se destaca en el mapa; al tocarla se abre la ficha a pantalla completa) y un botón **☰** arriba a la izquierda para el menú (rutas, qué ver, mapa sin conexión). El «atrás» del móvil cierra la ficha o el menú. Lo eligió el usuario el 5 dic 2026: el panel inferior deslizable le parecía «cutre». En PC, panel lateral a la izquierda como en el prototipo.
 - Los créditos de los mapas (obligatorios por licencia) van plegados en un botón «i»: se ven unos segundos al abrir y al tocarlo.
+- Pedido el 5 dic 2026: en el móvil, sin botones + y − (zoom con los dedos); el menú ☰ sale **desde la izquierda** (cajón con velo oscuro; tocar fuera lo cierra) y dentro va en **apartados plegables** (`<details>`: Rutas abierto, Qué ver y Mapa sin conexión cerrados; se recuerda en localStorage `potes-tracker:secciones`). La escala («1 km») y la «i» van abajo del todo, **debajo de las tarjetas**.
+- iOS 26 tiene fallos de WebKit (301994, 301108) que pueden dejar una franja sin pintar abajo en la app instalada; el fondo de html/body es verde oscuro para que no se note.
 - Respetar las convenciones de Manuel: colores por ruta, halo blanco, bolitas verde y roja, ficha con ×.
 - Botones de 44 px como mínimo, que se usan con guantes y al sol: buen contraste.
 - Todo en español, con números y fechas en formato español (10,8 km; 3 ago 2025).

@@ -2,6 +2,12 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 
 /** Fase 4: pueblos, capas de montaña y «En esta ruta». */
 
+/** Abre un apartado plegable del menú si está cerrado. */
+async function abrirSeccion(page: Page, titulo: string) {
+  const d = page.locator('details.seccion', { has: page.getByRole('heading', { name: titulo }) });
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').click();
+}
+
 async function abrirPanel(page: Page, info: TestInfo) {
   if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
     await page.getByRole('button', { name: 'Abrir el menú' }).click();
@@ -80,6 +86,7 @@ test('«En esta ruta» lista las fuentes y abre la elegida en el mapa', async ({
 
 test('«Qué ver en el mapa» activa y desactiva capas y va a la par con el selector', async ({ page }, info) => {
   await abrirPanel(page, info);
+  await abrirSeccion(page, 'Qué ver en el mapa');
   const seccion = page.locator('[data-seccion="ver"]');
   const fuentes = seccion.getByRole('switch', { name: 'Fuentes y agua' });
   await expect(fuentes).toBeChecked();
@@ -98,6 +105,8 @@ test('«Qué ver en el mapa» activa y desactiva capas y va a la par con el sele
 
   await page.reload();
   await abrirPanel(page, info);
+  // El apartado se queda abierto como se dejó.
+  await expect(page.locator('details[data-plegable="ver"]')).toHaveAttribute('open', '');
   await expect(page.locator('[data-seccion="ver"]').getByRole('switch', { name: 'Fuentes y agua' })).not.toBeChecked();
   await expect(page.locator('[data-seccion="ver"]').getByRole('switch', { name: 'Cumbres' })).toBeChecked();
 });

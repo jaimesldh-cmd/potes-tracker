@@ -106,10 +106,29 @@ test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({
     await menu.click();
     await expect(panel).toHaveClass(/panel--abierto/);
     await expect(contenido).toBeVisible();
+    // Cajón desde la izquierda, sin tapar todo el mapa.
+    const cajon = await panel.boundingBox();
+    expect(cajon!.x).toBe(0);
+    expect(cajon!.width).toBeLessThan(page.viewportSize()!.width);
+    // Apartados plegables: «Rutas» abierto; los demás, cerrados hasta tocarlos.
+    await expect(page.getByRole('checkbox', { name: /Mostrar Fuente Dé/ })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Pueblos' })).toBeHidden();
+    await page.getByRole('heading', { name: 'Qué ver en el mapa' }).click();
+    await expect(page.getByRole('switch', { name: 'Pueblos' })).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `${CAPTURAS}/movil-menu.png` });
+    // Tocar el mapa oscurecido también lo cierra.
+    const ancho = page.viewportSize()!.width;
+    await page.mouse.click(ancho - 8, 400);
+    await expect(contenido).toBeHidden();
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
     await page.getByRole('button', { name: 'Volver al mapa' }).click();
     await expect(contenido).toBeHidden();
+    // Sin + / −: se acerca con los dedos. La escala y la «i», abajo del todo, bajo las tarjetas.
+    await expect(page.getByRole('button', { name: 'Acercar' })).toBeHidden();
+    const escala = (await page.locator('.leaflet-control-scale').boundingBox())!;
+    const tarjeta = (await page.locator('.carrusel__tarjeta').first().boundingBox())!;
+    expect(escala.y).toBeGreaterThan(tarjeta.y + tarjeta.height - 2);
     // El «atrás» del móvil también lo cierra.
     await menu.click();
     await expect(contenido).toBeVisible();
@@ -134,7 +153,8 @@ test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({
 
   // Los botones del mapa miden al menos 44 px (en PC, el de capas, antes de pasar el ratón).
   await page.mouse.move(0, 0);
-  for (const nombre of ['Acercar', 'Alejar', 'Cambiar de mapa']) {
+  const botones = info.project.name === 'pc' ? ['Acercar', 'Alejar', 'Cambiar de mapa'] : ['Cambiar de mapa', 'Dónde estoy'];
+  for (const nombre of botones) {
     const b = await page.getByRole('button', { name: nombre }).boundingBox();
     expect(b!.width).toBeGreaterThanOrEqual(44);
     expect(b!.height).toBeGreaterThanOrEqual(44);

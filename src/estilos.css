@@ -44,9 +44,23 @@ body {
   background: #dfe3dc;
 }
 
-/* Escala y créditos, por encima de las tarjetas. */
+/*
+ * iOS 26 tiene fallos con la app instalada y deja a veces una franja sin pintar abajo
+ * (WebKit 301994, 301108). Si sale, que sea del verde de la app y no blanca.
+ */
+html,
+body {
+  background: var(--verde-oscuro);
+}
+
+/* En el móvil sobran el + y −: se acerca con los dedos. */
+.leaflet-control-zoom {
+  display: none;
+}
+
+/* Escala y créditos, abajo del todo, debajo de las tarjetas. */
 #mapa .leaflet-bottom {
-  bottom: var(--alto-carrusel, 0px);
+  bottom: env(safe-area-inset-bottom);
 }
 
 /* Panel: pantalla completa que sube por encima del mapa. */
@@ -70,6 +84,33 @@ body {
   transform: none;
   visibility: visible;
   transition: transform 0.28s ease;
+}
+
+/* El menú ☰ es un cajón que entra por la izquierda. */
+.panel--menu {
+  right: auto;
+  width: min(88vw, 380px);
+  transform: translateX(-100%);
+  box-shadow: 4px 0 20px rgb(0 0 0 / 0.25);
+}
+
+.panel--menu.panel--abierto {
+  transform: none;
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  background: rgb(0 0 0 / 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.panel-abierto.menu-abierto .velo {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -127,17 +168,50 @@ body {
   overscroll-behavior: contain;
 }
 
-.seccion + .seccion {
-  margin-top: 20px;
+.seccion {
+  border-bottom: 1px solid var(--borde);
 }
 
+/* Cabecera de cada apartado: se toca para abrirlo o cerrarlo. */
 .seccion__titulo {
-  margin: 8px 0;
-  padding-bottom: 6px;
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.seccion__titulo::-webkit-details-marker {
+  display: none;
+}
+
+.seccion__titulo::after {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-right: 2.5px solid var(--verde-oscuro);
+  border-bottom: 2.5px solid var(--verde-oscuro);
+  transform: rotate(45deg) translateY(-3px);
+  transition: transform 0.2s ease;
+}
+
+.seccion[open] > .seccion__titulo::after {
+  transform: rotate(-135deg) translateY(-3px);
+}
+
+.seccion__h2 {
+  margin: 0;
+  font-size: 1.05rem;
   font-weight: 700;
   color: var(--verde-oscuro);
-  border-bottom: 2px solid var(--borde);
+}
+
+.seccion__cuerpo {
+  padding-bottom: 14px;
 }
 
 .seccion__vacia {
@@ -173,7 +247,8 @@ body {
   right: 0;
   bottom: 0;
   z-index: 900;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  /* Debajo queda sitio para la escala y la «i» de los créditos. */
+  padding-bottom: calc(env(safe-area-inset-bottom) + 38px);
   pointer-events: none;
 }
 
@@ -267,7 +342,12 @@ body {
     bottom: 0;
   }
 
-  .panel {
+  .leaflet-control-zoom {
+    display: block;
+  }
+
+  .panel,
+  .panel--menu {
     right: auto;
     width: var(--ancho-panel-pc);
     padding-top: 0;
@@ -288,7 +368,8 @@ body {
 
   .panel__cerrar,
   .boton-menu,
-  .carrusel {
+  .carrusel,
+  .velo {
     display: none;
   }
 }

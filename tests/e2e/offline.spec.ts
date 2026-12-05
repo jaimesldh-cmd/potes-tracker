@@ -10,6 +10,12 @@ const PNG = Buffer.from(
   'base64',
 );
 
+/** Abre un apartado plegable del menú si está cerrado. */
+async function abrirSeccion(page: Page, titulo: string) {
+  const d = page.locator('details.seccion', { has: page.getByRole('heading', { name: titulo }) });
+  if ((await d.getAttribute('open')) === null) await d.locator('summary').click();
+}
+
 async function abrirPanel(page: Page, info: TestInfo) {
   if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
     await page.getByRole('button', { name: 'Abrir el menú' }).click();
@@ -46,6 +52,7 @@ test('es instalable: manifiesto e iconos', async ({ page }) => {
 test('descarga el mapa de Picos y, sin conexión, se ve con las rutas', async ({ page, context }, info) => {
   test.setTimeout(180_000);
   await abrirPanel(page, info);
+  await abrirSeccion(page, 'Mapa sin conexión');
   const fila = page.locator('.descarga[data-mapa="pnoa"]');
   await expect(fila).toContainText('unos 43 MB');
   await expect(fila.getByRole('button', { name: 'Cancelar' })).toBeHidden();
@@ -75,6 +82,7 @@ test('descarga el mapa de Picos y, sin conexión, se ve con las rutas', async ({
 
   // Borrar lo descargado.
   await abrirPanel(page, info);
+  await abrirSeccion(page, 'Mapa sin conexión');
   await page.locator('.descarga[data-mapa="pnoa"]').getByRole('button', { name: 'Borrar Satélite (PNOA · IGN)' }).click();
   await expect(page.locator('.descarga[data-mapa="pnoa"]')).toContainText('unos 43 MB');
   expect(await page.evaluate(async () => (await (await caches.open('potes-mapa-descargado')).keys()).length)).toBe(0);
@@ -82,6 +90,7 @@ test('descarga el mapa de Picos y, sin conexión, se ve con las rutas', async ({
 
 test('se puede cancelar la descarga', async ({ page }, info) => {
   await abrirPanel(page, info);
+  await abrirSeccion(page, 'Mapa sin conexión');
   const fila = page.locator('.descarga[data-mapa="mtn"]');
   await fila.getByRole('button', { name: 'Descargar Topográfico (MTN · IGN)' }).click();
   await fila.getByRole('button', { name: 'Cancelar' }).click();
