@@ -96,26 +96,10 @@ begin
 end;
 $$;
 
--- Administrador: cuántas fotos hay y cuánto ocupan (para ver venir el límite del plan gratis).
-create or replace function public.espacio_fotos()
-returns table (fotos bigint, bytes bigint)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select
-    (select count(*) from public.fotos),
-    (select coalesce(sum((metadata ->> 'size')::bigint), 0) from storage.objects where bucket_id = 'fotos')
-  where public.es_admin();
-$$;
-
 revoke all on function public.cambiar_codigo(text) from public, anon;
 grant execute on function public.cambiar_codigo(text) to authenticated;
 revoke all on function public.quitar_miembro(uuid) from public, anon;
 grant execute on function public.quitar_miembro(uuid) to authenticated;
-revoke all on function public.espacio_fotos() from public, anon;
-grant execute on function public.espacio_fotos() to authenticated;
 revoke all on function public.es_admin() from public, anon;
 grant execute on function public.es_admin() to authenticated;
 revoke all on function public.unirse_al_grupo(text, text) from public, anon;
@@ -172,6 +156,24 @@ create policy "fotos: cada uno cambia las suyas" on public.fotos
 drop policy if exists "fotos: cada uno borra las suyas" on public.fotos;
 create policy "fotos: cada uno borra las suyas" on public.fotos
   for delete to authenticated using (autor = auth.uid() or public.es_admin());
+
+-- (Va aquí, después de crear la tabla de fotos: la función la usa.)
+-- Administrador: cuántas fotos hay y cuánto ocupan (para ver venir el límite del plan gratis).
+create or replace function public.espacio_fotos()
+returns table (fotos bigint, bytes bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    (select count(*) from public.fotos),
+    (select coalesce(sum((metadata ->> 'size')::bigint), 0) from storage.objects where bucket_id = 'fotos')
+  where public.es_admin();
+$$;
+
+revoke all on function public.espacio_fotos() from public, anon;
+grant execute on function public.espacio_fotos() to authenticated;
 
 -- ---------- Almacén privado de las fotos ----------
 -- Una carpeta por persona: <id de la persona>/<archivo>.
