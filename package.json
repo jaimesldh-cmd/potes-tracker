@@ -10,6 +10,7 @@
     "prebuild": "npm run rutas",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "pretest": "npm run rutas",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
     "capas": "tsx scripts/descargar-capas.ts"
