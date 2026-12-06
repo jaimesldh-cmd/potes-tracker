@@ -1,10 +1,11 @@
 import type { Cuenta } from '../grupo/cuenta';
+import { construirAdmin } from './admin-ui';
 
 /**
  * «Mi cuenta» en el menú: entrar, crear la cuenta con el código del grupo, o salir.
  * Hace falta para ver y subir las fotos del grupo.
  */
-export function construirCuenta(contenedor: HTMLElement, cuenta: Cuenta): void {
+export function construirCuenta(contenedor: HTMLElement, cuenta: Cuenta, alCambiarFotos: () => void): void {
   let modo: 'entrar' | 'crear' = 'entrar';
 
   const pintar = () => {
@@ -21,7 +22,9 @@ export function construirCuenta(contenedor: HTMLElement, cuenta: Cuenta): void {
         hola.className = 'cuenta__hola';
         hola.append('Hola, ', negrita(cuenta.nombre ?? ''), '. Ya puedes ver y subir fotos en cada ruta.');
         const salir = boton('Salir de la cuenta', () => void cuenta.salir());
-        contenedor.append(hola, salir);
+        contenedor.append(hola);
+        if (cuenta.admin) contenedor.append(construirAdmin(alCambiarFotos));
+        contenedor.append(salir);
         return;
       }
       case 'sin-codigo':
@@ -124,7 +127,7 @@ function campo(nombre: string, etiqueta: string, tipo: string, autocompletar: st
   const input = document.createElement('input');
   input.name = nombre;
   input.type = tipo;
-  input.autocomplete = autocompletar;
+  input.setAttribute('autocomplete', autocompletar);
   if (tipo === 'email') input.inputMode = 'email';
   if (nombre === 'codigo') input.autocapitalize = 'off';
   label.append(span, input);

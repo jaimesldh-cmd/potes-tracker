@@ -31,6 +31,8 @@ export interface DependenciasFicha {
   rutaIniciada: () => string | null;
   iniciarRuta: (id: string) => void;
   terminarRuta: () => void;
+  /** Más marcas para el perfil (las fotos). */
+  marcasExtra: (ruta: Ruta) => MarcaPerfil[];
   /** Móvil: deja solo el perfil sobre el mapa para recorrerlo con el dedo. */
   verPerfilEnMapa: (ruta: Ruta, marcas: MarcaPerfil[]) => void;
 }
@@ -67,6 +69,7 @@ export class Ficha {
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 18l5-7 4 4 4-6 5 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
         Ver el perfil sobre el mapa
       </button>
+      <section class="ficha__bloque fotos" data-bloque="fotos" hidden></section>
       <div class="ficha__acciones">
         <details class="ir-a" data-destino="inicio">
           <summary class="boton">Ir al inicio</summary>
@@ -247,6 +250,10 @@ export class Ficha {
   }
 
   private marcasPerfil(ruta: Ruta): MarcaPerfil[] {
+    return [...this.marcasSitios(ruta), ...this.dep.marcasExtra(ruta)];
+  }
+
+  private marcasSitios(ruta: Ruta): MarcaPerfil[] {
     return (ruta.enRuta ?? []).map((s) => ({
       km: s.km,
       color: COLOR_CAPA[s.capa],

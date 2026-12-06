@@ -261,8 +261,26 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
   - **Ojo, iPhone:** Safari puede quitar la ubicación de las fotos al subirlas desde la web, así que el modo «a mano» es imprescindible. Idea para luego: con la ruta iniciada, guardar en el móvil el recorrido con horas para situar por hora las fotos de ese día.
 - **Pedido el 6 dic 2026, que no se pause:** «es una cosa que usamos una vez al año», no puede bloquearse tras una semana sin uso. El plan gratis de Supabase pausa a los 7 días sin actividad y se puede restaurar 90 días. Hace falta un «despertador» o un servicio que no se pause. Idea del usuario: que al hacer la ruta salgan las pocas fotos (unas 4) que ha subido cada uno.
 - **Pedido el 6 dic 2026, administrador:** la cuenta del usuario manda sobre las demás: borrar fotos de cualquiera (p. ej. si alguien sube 200), quitar gente del grupo y meter gente (cambiar el código). «Para que haya algo de control.»
+- **Hecho así (6 dic 2026):**
+  - **Despertador:** `.github/workflows/despertador.yml`, una tarea de GitHub cada 3 días que llama a la función `despertar()` de Supabase con la clave pública; así el proyecto nunca pasa 7 días sin uso. GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio, así que la propia tarea se vuelve a activar cada vez. Si la URL o la clave están vacías en `src/config.ts`, no hace nada.
+  - **Administrador:** columna `miembros.admin`; el usuario se la pone a su cuenta a mano en el editor SQL de Supabase (nadie puede ponérsela desde la app). En el menú, «Mi cuenta y fotos» → «Administrar el grupo»: espacio usado (fotos y MB de 1 GB, con barra), la gente del grupo con cuántas fotos tiene, «Borrar sus N fotos», «Quitar del grupo» (sus fotos se quedan) y «Cambiar el código» (los que ya están siguen dentro). Todo con funciones de Supabase que comprueban que quien llama es administrador.
+  - **Miedo del usuario a pasar de ~5.000 fotos (6 dic 2026):** no hay que rehacer nada. Con unas 400 fotos al año, 1 GB da para 10–12 años. Al acercarse al límite (el panel lo enseña): pagar Supabase Pro (~25 $/mes, 100 GB) o mover solo los archivos a otro almacén (p. ej. Cloudflare R2, 10 GB gratis) cambiando `src/fotos/fotos.ts`. Las fotos son JPEG normales en carpetas por persona y los datos una tabla sencilla: se pueden descargar y llevar a otro sitio.
+  - **Pruebas:** `tests/e2e/fotos.spec.ts` usa un Supabase de mentira (`localStorage` `potes-tracker:supabase-pruebas`).
 - **Privacidad:** el repositorio y la web son **públicos**. Fotos con caras de los amigos en un repo público es una decisión del grupo: preguntar antes. Alternativas: repo privado aparte para las fotos, o la opción B con acceso solo para el grupo.
 - **Durar décadas:** los originales no viven solo en la app. La app guarda copias para verlas; los originales, en un sitio del grupo (disco, nube). Formato de datos sencillo y documentado (JSON con `ruta`, `km`, `lat`, `lon`, `fecha`, `autor`, `archivo`) para que se pueda migrar o exportar dentro de 30 años, aunque la app ya no exista.
+
+### 6.8 Ruta en grupo: ver dónde va cada uno (pedido el 6 dic 2026)
+
+Petición del usuario (6 dic 2026): varias personas inician la misma ruta y en el mapa sale **dónde está cada uno, con su nombre** («este está aquí, este está aquí…»). «Sería brutal.»
+
+- **Lo controla el administrador** (la cuenta del usuario): un interruptor en «Administrar el grupo» para **encender o apagar la ruta en grupo** para todos. Apagado, la app funciona como ahora (cada uno con su cuenta, nadie ve a nadie). Palabras del usuario: «que yo sea el que dice sí o no… aquí el que manda soy yo».
+- Necesita la cuenta del grupo (las mismas cuentas de las fotos, 6.7).
+- **Propuesta de Claude, a confirmar con el usuario antes de hacerlo:**
+  - Solo se comparte la posición **mientras tienes la ruta iniciada**; al pulsar «Terminar» se deja de compartir y se borra. Nunca en segundo plano ni fuera de una ruta.
+  - Cada persona sale como un punto con su nombre (o iniciales) y un color; al tocarlo, «Ana · hace 2 min · km 6,3». Si alguien lleva rato sin dar señal, su punto sale apagado con «hace 25 min».
+  - **En Picos casi no hay cobertura:** la posición de los demás solo llega cuando hay señal, así que siempre se enseña la última conocida con su hora. Sin cobertura, la app sigue funcionando igual para ti.
+  - Cómo: Supabase (tabla `posiciones` con la última posición de cada uno, solo visible para miembros con el interruptor encendido); se manda cada ~30 s o cada ~50 m para no gastar batería ni datos.
+  - Dudas para el usuario: ¿cada uno puede elegir no compartir aunque el interruptor esté encendido? ¿se ve a todos los que estén en cualquier ruta o solo a los de la misma ruta?
 
 ---
 
@@ -293,6 +311,7 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 4. **Logística y capas de montaña** (6.1, 6.2, 6.3), con pueblos y el panel «Qué ver en el mapa». *(Hecha)*
 5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable. *(Hecha)* Pendiente: probarla en un móvil de verdad en la montaña.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
+6b. **Ruta en grupo** (6.8): ver dónde va cada uno, con un interruptor del administrador. Pedido el 6 dic 2026; después de las fotos.
 7. **Características y fotos (obligatoria)** (6.6, 6.7), con las fotos como capa que se enciende y se apaga, y como opciones las fotos al pasar por su sitio y «Repetir la foto»: cuando el usuario traiga la lista de características acordada con el grupo. Fotos decididas el 6 dic 2026: privadas del grupo, cada uno sube las que elige y sin límite; se hacen junto con las cuentas de la fase 6.
 
 ---

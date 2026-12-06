@@ -122,6 +122,26 @@ Después, `npm run rutas` (o `npm run dev`) recalcula de dónde sale cada ruta y
 
 Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca no garantiza que tenga agua ni que sea potable.
 
+## Fotos del grupo (Supabase)
+
+Las fotos son privadas del grupo: hace falta una cuenta y el código del grupo. Se guardan en Supabase (plan gratis, 1 GB ≈ 5.000 fotos achicadas).
+
+**Montarlo (una vez):**
+
+1. En supabase.com, crear el proyecto (región UE) y quitar «Confirm email» (Authentication → Sign In / Providers → Email).
+2. En el editor SQL de Supabase, pegar `supabase/esquema.sql` y ejecutarlo.
+3. En el mismo editor, poner el código del grupo (no va en el repositorio, que es público):
+   `insert into public.codigo_grupo (codigo) values ('EL-CODIGO');`
+4. Copiar la URL del proyecto y la clave pública («anon» / «publishable») en `src/config.ts`. **Nunca** la clave «service_role» o «secret».
+5. Crear tu cuenta en la app y hacerte administrador en el editor SQL:
+   `update public.miembros set admin = true where id = (select id from auth.users where email = 'TU-CORREO');`
+
+**Que no se pause:** la tarea `.github/workflows/despertador.yml` llama a Supabase cada 3 días.
+
+**Administrar:** en el menú, «Mi cuenta y fotos» → «Administrar el grupo»: espacio usado, borrar fotos de alguien, quitar a alguien y cambiar el código.
+
+**Si se llena:** pagar Supabase Pro o mover los archivos a otro almacén. Las fotos son JPEG normales; no hay que rehacer nada.
+
 ## Pendiente
 
 - **Probar en un móvil de verdad**, en la montaña: GPS, pantalla encendida y mapa sin conexión. Las pruebas automáticas simulan el GPS y la falta de red.
@@ -129,7 +149,9 @@ Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca 
 
 - **Obligatorio, más adelante:**
   - **Características de cada ruta** (cabaña, fuentes…): la lista la decide el grupo. Ver `CLAUDE.md` 6.6.
-  - **Fotos en cada ruta**, situadas en el punto exacto donde se hicieron y agrupadas por año. Las fotos son una capa que se enciende y se apaga, como los pueblos y las fuentes, sin llenar el mapa. Como opciones: que salgan al pasar por su sitio con la ruta iniciada, y «Repetir la foto» si apetece. Antes hay que decidir dónde se guardan: la web es pública. Ver `CLAUDE.md` 6.7.
+  - **Fotos en cada ruta:** hecho lo principal (subir, situar en la ruta, verlas, administrador). Falta conectar Supabase (ver «Fotos del grupo») y, más adelante, la capa «Fotos» en el mapa, las fotos al pasar por su sitio y «Repetir la foto». Ver `CLAUDE.md` 6.7.
+
+- **Ruta en grupo** (idea del 6 dic 2026): varias personas inician la misma ruta y en el mapa sale dónde va cada uno, con su nombre. El administrador la enciende o la apaga para todo el grupo. Ver `CLAUDE.md` 6.8.
 
 - **Rutas:** la lista con su nombre real. Manuel tiene 21 GPX en su prototipo; hay que pedírselos.
 - **Por cada ruta:** aparcamiento, cómo se sube, final, cómo se vuelve, dificultad, época y notas.

@@ -12,11 +12,15 @@ import { NOMBRE_APP } from '../config';
 const CONSULTA_PC = '(min-width: 900px)';
 const CLAVE_SECCIONES = 'potes-tracker:secciones';
 /** Abiertas la primera vez: solo las rutas. */
-const SECCIONES_POR_DEFECTO: Record<string, boolean> = { rutas: true, mapa: false, ver: false, 'sin-conexion': false };
+const SECCIONES_POR_DEFECTO: Record<string, boolean> = { rutas: true, cuenta: false, mapa: false, ver: false, 'sin-conexion': false };
 
 export interface Panel {
   elemento: HTMLElement;
   seccionRutas: HTMLElement;
+  /** «Mi cuenta»: entrar en el grupo para las fotos. */
+  seccionCuenta: HTMLElement;
+  /** Móvil: abre el menú con un apartado desplegado (en PC, lo despliega). */
+  abrirApartado(id: string): void;
   /** «Tipo de mapa»: satélite, topográfico… */
   seccionMapa: HTMLElement;
   /** «Qué ver en el mapa»: interruptores de las capas. */
@@ -51,6 +55,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     <div class="panel__contenido">
       <div data-vista="lista">
         ${seccion('rutas', 'Rutas')}
+        ${seccion('cuenta', 'Mi cuenta y fotos')}
         ${seccion('mapa', 'Tipo de mapa')}
         ${seccion('ver', 'Qué ver en el mapa')}
         ${seccion('sin-conexion', 'Mapa sin conexión')}
@@ -181,6 +186,21 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   return {
     elemento,
     seccionRutas: q('[data-seccion="rutas"]'),
+    seccionCuenta: q('[data-seccion="cuenta"]'),
+    abrirApartado: (id) => {
+      const d = elemento.querySelector<HTMLDetailsElement>(`details[data-plegable="${id}"]`);
+      if (!pc.matches) {
+        fichaDesdeMenu = false;
+        mostrarVista(false);
+        abrir('menu');
+      } else {
+        mostrarVista(false);
+      }
+      if (d) {
+        d.open = true;
+        d.scrollIntoView({ block: 'start' });
+      }
+    },
     seccionMapa: q('[data-seccion="mapa"]'),
     seccionVer: q('[data-seccion="ver"]'),
     seccionSinConexion: q('[data-seccion="sin-conexion"]'),

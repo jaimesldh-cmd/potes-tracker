@@ -1,0 +1,36 @@
+# Despertador de Supabase: el plan gratis pausa el proyecto tras 7 días sin actividad y
+# la app se usa una vez al año. Cada 3 días llama a una función que no devuelve nada
+# privado (con la clave pública de src/config.ts) y así nunca se pausa.
+# GitHub apaga las tareas programadas de un repositorio tras 60 días sin cambios: por eso
+# la propia tarea se vuelve a encender cada vez.
+name: Despertador de Supabase
+
+on:
+  schedule:
+    - cron: '17 6 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Llamar a Supabase
+        run: |
+          URL=$(sed -n "s/^export const SUPABASE_URL = '\(.*\)';$/\1/p" src/config.ts)
+          CLAVE=$(sed -n "s/^export const SUPABASE_CLAVE = '\(.*\)';$/\1/p" src/config.ts)
+          if [ -z "$URL" ] || [ -z "$CLAVE" ]; then
+            echo "Supabase aún no está configurado: nada que despertar."
+            exit 0
+          fi
+          RESPUESTA=$(curl -sS --fail-with-body -X POST "$URL/rest/v1/rpc/despertar" \
+            -H "apikey: $CLAVE" -H "Authorization: Bearer $CLAVE" -H "Content-Type: application/json" -d '{}')
+          echo "Respuesta: $RESPUESTA"
+      - name: Que GitHub no apague esta tarea
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/despertador.yml/enable"

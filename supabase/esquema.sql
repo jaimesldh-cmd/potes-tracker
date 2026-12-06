@@ -9,6 +9,8 @@ create table if not exists public.miembros (
   nombre text not null check (length(trim(nombre)) between 1 and 40),
   creado timestamptz not null default now()
 );
+-- El administrador (el dueño de la app): borra fotos de cualquiera, quita gente y cambia el código.
+alter table public.miembros add column if not exists admin boolean not null default false;
 
 -- Código del grupo: tabla sin ninguna regla de acceso, así nadie la puede leer desde la app.
 create table if not exists public.codigo_grupo (
@@ -29,6 +31,17 @@ as $$
   select exists (select 1 from public.miembros where id = auth.uid());
 $$;
 
+-- ¿Quien pregunta es el administrador?
+create or replace function public.es_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (select 1 from public.miembros where id = auth.uid() and admin);
+$$;
+
 -- Unirse al grupo con el código. Devuelve true si el código es bueno.
 create or replace function public.unirse_al_grupo(codigo text, nombre text)
 returns boolean
@@ -45,11 +58,66 @@ begin
   end if;
   insert into public.miembros (id, nombre)
   values (auth.uid(), trim(unirse_al_grupo.nombre))
-  on conflict (id) do update set nombre = excluded.nombre;
+  on conflict (id) do update set nombre = excluded.nombre;  -- «admin» no se toca aquí
   return true;
 end;
 $$;
 
+-- Administrador: cambiar el código del grupo (quien entre después necesitará el nuevo).
+create or replace function public.cambiar_codigo(nuevo text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.es_admin() or length(trim(nuevo)) < 4 then
+    return false;
+  end if;
+  delete from public.codigo_grupo where true;
+  insert into public.codigo_grupo (codigo) values (trim(nuevo));
+  return true;
+end;
+$$;
+
+-- Administrador: quitar a alguien del grupo (deja de ver y subir fotos; sus fotos se quedan).
+create or replace function public.quitar_miembro(quien uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.es_admin() or quien = auth.uid() then
+    return false;
+  end if;
+  delete from public.miembros where id = quien and not admin;
+  return found;
+end;
+$$;
+
+-- Administrador: cuántas fotos hay y cuánto ocupan (para ver venir el límite del plan gratis).
+create or replace function public.espacio_fotos()
+returns table (fotos bigint, bytes bigint)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    (select count(*) from public.fotos),
+    (select coalesce(sum((metadata ->> 'size')::bigint), 0) from storage.objects where bucket_id = 'fotos')
+  where public.es_admin();
+$$;
+
+revoke all on function public.cambiar_codigo(text) from public, anon;
+grant execute on function public.cambiar_codigo(text) to authenticated;
+revoke all on function public.quitar_miembro(uuid) from public, anon;
+grant execute on function public.quitar_miembro(uuid) to authenticated;
+revoke all on function public.espacio_fotos() from public, anon;
+grant execute on function public.espacio_fotos() to authenticated;
+revoke all on function public.es_admin() from public, anon;
+grant execute on function public.es_admin() to authenticated;
 revoke all on function public.unirse_al_grupo(text, text) from public, anon;
 grant execute on function public.unirse_al_grupo(text, text) to authenticated;
 revoke all on function public.es_miembro() from public, anon;
@@ -61,7 +129,8 @@ create policy "miembros: los del grupo se ven" on public.miembros
 
 drop policy if exists "miembros: cada uno cambia su nombre" on public.miembros;
 create policy "miembros: cada uno cambia su nombre" on public.miembros
-  for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+  for update to authenticated using (id = auth.uid())
+  with check (id = auth.uid() and admin = (select m.admin from public.miembros m where m.id = auth.uid()));
 
 -- ---------- Fotos ----------
 
@@ -102,10 +171,11 @@ create policy "fotos: cada uno cambia las suyas" on public.fotos
 
 drop policy if exists "fotos: cada uno borra las suyas" on public.fotos;
 create policy "fotos: cada uno borra las suyas" on public.fotos
-  for delete to authenticated using (autor = auth.uid());
+  for delete to authenticated using (autor = auth.uid() or public.es_admin());
 
 -- ---------- Almacén privado de las fotos ----------
 -- Una carpeta por persona: <id de la persona>/<archivo>.
+-- La «autor» de una foto la pone la base de datos (auth.uid()), no la app.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('fotos', 'fotos', false, 5242880, array['image/jpeg'])
@@ -124,5 +194,16 @@ create policy "almacén: cada uno sube a su carpeta" on storage.objects
 drop policy if exists "almacén: cada uno borra lo suyo" on storage.objects;
 create policy "almacén: cada uno borra lo suyo" on storage.objects
   for delete to authenticated using (
-    bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text
+    bucket_id = 'fotos' and ((storage.foldername(name))[1] = auth.uid()::text or public.es_admin())
   );
+
+-- ---------- Despertador ----------
+-- El plan gratis se pausa tras 7 días sin actividad. Una tarea de GitHub llama a esta
+-- función cada pocos días (sin cuenta, con la clave pública): no devuelve nada privado.
+create or replace function public.despertar()
+returns text
+language sql
+stable
+as $$ select 'despierto'::text; $$;
+
+grant execute on function public.despertar() to anon, authenticated;

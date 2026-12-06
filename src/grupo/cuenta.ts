@@ -20,18 +20,21 @@ export class Cuenta {
   estado: EstadoCuenta = grupoConfigurado() ? 'cargando' : 'sin-configurar';
   id: string | null = null;
   nombre: string | null = null;
+  /** El administrador del grupo (el dueño de la app). */
+  admin = false;
   private oyentes: (() => void)[] = [];
 
   alCambiar(fn: () => void): void {
     this.oyentes.push(fn);
   }
 
-  private fijar(estado: EstadoCuenta, id: string | null = this.id, nombre: string | null = this.nombre): void {
+  private fijar(estado: EstadoCuenta, id: string | null = this.id, nombre: string | null = this.nombre, admin = this.admin): void {
     this.estado = estado;
     this.id = id;
     this.nombre = nombre;
+    this.admin = estado === 'dentro' && admin;
     try {
-      if (estado === 'dentro') localStorage.setItem(CLAVE_MIEMBRO, JSON.stringify({ id, nombre }));
+      if (estado === 'dentro') localStorage.setItem(CLAVE_MIEMBRO, JSON.stringify({ id, nombre, admin: this.admin }));
       else if (estado !== 'cargando') localStorage.removeItem(CLAVE_MIEMBRO);
     } catch {
       // sin almacenamiento
@@ -45,22 +48,22 @@ export class Cuenta {
     try {
       const sb = await supabase();
       const { data } = await sb.auth.getSession();
-      if (!data.session) return this.fijar('fuera', null, null);
+      if (!data.session) return this.fijar('fuera', null, null, false);
       await this.comprobarMiembro(data.session.user.id);
     } catch {
       // Sin conexión: si la última vez era del grupo, lo sigue siendo.
       const guardado = leerMiembro();
-      if (guardado) this.fijar('dentro', guardado.id, guardado.nombre);
-      else this.fijar('fuera', null, null);
+      if (guardado) this.fijar('dentro', guardado.id, guardado.nombre, !!guardado.admin);
+      else this.fijar('fuera', null, null, false);
     }
   }
 
   private async comprobarMiembro(id: string): Promise<void> {
     const sb = await supabase();
-    const { data, error } = await sb.from('miembros').select('nombre').eq('id', id).maybeSingle();
+    const { data, error } = await sb.from('miembros').select('nombre, admin').eq('id', id).maybeSingle();
     if (error) throw error;
-    if (data) this.fijar('dentro', id, data.nombre as string);
-    else this.fijar('sin-codigo', id, null);
+    if (data) this.fijar('dentro', id, data.nombre as string, data.admin as boolean);
+    else this.fijar('sin-codigo', id, null, false);
   }
 
   async entrar(correo: string, contrasena: string): Promise<void> {
@@ -92,21 +95,22 @@ export class Cuenta {
     const { data, error } = await sb.rpc('unirse_al_grupo', { codigo: codigo.trim(), nombre: nombre.trim() });
     if (error) throw new Error(traducir(error.message));
     if (data !== true) throw new Error('Ese código no es el del grupo. Pídeselo a quien lleva la app.');
-    this.fijar('dentro', this.id, nombre.trim());
+    if (this.id) await this.comprobarMiembro(this.id);
+    else this.fijar('dentro', this.id, nombre.trim());
   }
 
   async salir(): Promise<void> {
     try {
       await (await supabase()).auth.signOut();
     } finally {
-      this.fijar('fuera', null, null);
+      this.fijar('fuera', null, null, false);
     }
   }
 }
 
-function leerMiembro(): { id: string; nombre: string } | null {
+function leerMiembro(): { id: string; nombre: string; admin?: boolean } | null {
   try {
-    return JSON.parse(localStorage.getItem(CLAVE_MIEMBRO) ?? 'null') as { id: string; nombre: string } | null;
+    return JSON.parse(localStorage.getItem(CLAVE_MIEMBRO) ?? 'null') as { id: string; nombre: string; admin?: boolean } | null;
   } catch {
     return null;
   }

@@ -34,6 +34,8 @@ export class Perfil {
   constructor(
     private readonly contenedor: HTMLElement,
     private readonly alMoverCursor: (posicion: [number, number] | null) => void,
+    /** El cursor se queda donde se dejó aunque el ratón salga (para elegir un sitio). */
+    private readonly cursorFijo = false,
   ) {
     this.observador = new ResizeObserver(() => {
       const ancho = Math.floor(this.contenedor.clientWidth);
@@ -55,6 +57,11 @@ export class Perfil {
     this.kmYo = null;
     this.alMoverCursor(null);
     this.dibujar();
+  }
+
+  /** km donde está el cursor (null si no hay). */
+  get kmElegido(): number | null {
+    return this.kmCursor;
   }
 
   /** Marca en la gráfica dónde estás («Estás aquí»); null lo quita. */
@@ -168,7 +175,7 @@ export class Perfil {
     zona.addEventListener('pointermove', (e) => this.ponerCursor(kmDeEvento(e as PointerEvent), x, y));
     zona.addEventListener('pointerleave', (e) => {
       // Con ratón, el cursor se va al salir; con el dedo se queda donde se soltó.
-      if ((e as PointerEvent).pointerType === 'mouse') this.quitarCursor();
+      if ((e as PointerEvent).pointerType === 'mouse' && !this.cursorFijo) this.quitarCursor();
     });
     zona.addEventListener('keydown', (e) => {
       const ev = e as KeyboardEvent;
@@ -178,7 +185,9 @@ export class Perfil {
       const actual = this.kmCursor ?? (ev.key === 'ArrowRight' ? -paso : kmMax + paso);
       this.ponerCursor(Math.min(kmMax, Math.max(0, actual + (ev.key === 'ArrowRight' ? paso : -paso))), x, y);
     });
-    zona.addEventListener('blur', () => this.quitarCursor());
+    zona.addEventListener('blur', () => {
+      if (!this.cursorFijo) this.quitarCursor();
+    });
     svg.append(zona);
 
     this.svg = svg;

@@ -16,6 +16,10 @@ import { construirVerEnMapa } from './ui/ver-en-mapa';
 import { construirTipoMapa } from './ui/tipo-mapa';
 import { Carrusel } from './ui/carrusel';
 import { PerfilEnMapa } from './ui/perfil-mapa';
+import { Cuenta } from './grupo/cuenta';
+import { Fotos } from './fotos/fotos';
+import { FotosRuta } from './ui/fotos-ui';
+import { construirCuenta } from './ui/cuenta-ui';
 import { construirSinConexion } from './ui/sin-conexion';
 import { registerSW } from 'virtual:pwa-register';
 import { crearPanel } from './ui/panel';
@@ -97,6 +101,9 @@ const perfilMapa = new PerfilEnMapa(mapa, capaRutas, () => {
   // Con la ruta iniciada se queda en el mapa; si no, se vuelve a la ficha.
   if (!rutaIniciada.id && estado.seleccionada) panel.mostrarFicha(true);
 });
+// Cuenta del grupo y fotos privadas (CLAUDE.md 6.7).
+const cuenta = new Cuenta();
+const fotos = new Fotos();
 const ficha = new Ficha(panel.ficha, {
   estado,
   alMoverCursor: (pos) => capaRutas.moverCursor(pos),
@@ -109,11 +116,25 @@ const ficha = new Ficha(panel.ficha, {
   rutaIniciada: () => rutaIniciada.id,
   iniciarRuta: (id) => rutaIniciada.iniciar(id),
   terminarRuta: () => rutaIniciada.terminar(),
+  marcasExtra: (ruta) => fotosRuta.marcas(ruta),
   verPerfilEnMapa: (ruta, marcas) => {
     panel.cederHistoria({ potesPerfilMapa: true });
     perfilMapa.abrir(ruta, marcas);
   },
 });
+const fotosRuta = new FotosRuta(panel.ficha.querySelector('[data-bloque="fotos"]')!, {
+  cuenta,
+  fotos,
+  abrirCuenta: () => panel.abrirApartado('cuenta'),
+  verEnMapa: (lat, lon) => {
+    panel.cerrar();
+    mapa.setView([lat, lon], Math.max(mapa.getZoom(), 16));
+    capaRutas.moverCursor([lat, lon]);
+  },
+  alCambiar: () => ficha.refrescarSitios(),
+});
+construirCuenta(panel.seccionCuenta, cuenta, () => void fotosRuta.cargar());
+void cuenta.iniciar();
 rutaIniciada.alCambiar(() => {
   ficha.refrescarIniciar();
   if (!rutaIniciada.id) {
@@ -142,6 +163,7 @@ estado.alCambiar(() => {
     return;
   }
   const nueva = ficha.mostrar(ruta);
+  fotosRuta.mostrar(ruta);
   panel.mostrarFicha(true);
   if (nueva && rutaIniciada.id !== ruta.id) {
     const limites = capaRutas.limites(ruta.id);
