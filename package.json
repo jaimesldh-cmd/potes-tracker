@@ -15,6 +15,7 @@
     "capas": "tsx scripts/descargar-capas.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "leaflet": "^1.9.4"
   },
   "devDependencies": {

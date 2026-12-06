@@ -70,6 +70,7 @@ El script de preparación usa el módulo de procesado (ver sección 5) antes de 
 - **PWA** con `vite-plugin-pwa` (Workbox): manifest, iconos y service worker.
 - **Hosting:** GitHub Pages, con despliegue automático por GitHub Actions al hacer push a `main`. Añadir `<meta name="robots" content="noindex">`: es una app para el grupo, no para buscadores.
 - **Herramientas de desarrollo** aprobadas: Vitest (tests), Playwright (pruebas en navegador), tsx (scripts), @types/node, y para la PWA `vite-plugin-pwa` con sus módulos de Workbox (`workbox-window`, `-precaching`, `-routing`, `-strategies`, `-expiration`, `-cacheable-response`, `-core`).
+- **Dependencia de la app** aprobada el 6 dic 2026: `@supabase/supabase-js` (cuentas y fotos privadas del grupo).
 - Pide confirmación antes de añadir dependencias que no estén en esta lista.
 
 Estructura orientativa:
@@ -249,6 +250,15 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
   - **Cada uno elige y sube sus fotos** desde la app; nunca se vuelcan todas automáticamente («se vuelve un descontrol»).
   - **Sin límite** de fotos por persona.
   - Así que hace falta la opción de subir desde la app: cuentas (fase 6) más un almacén privado (p. ej. Supabase). Las fotos van con la fase 6, no esperan a la 7.
+- **Cómo se hace (decidido el 6 dic 2026, fase 6 adelantada para las fotos):**
+  - **Supabase**, proyecto en la UE. La cuenta la crea el usuario. La URL y la clave pública («anon/publishable») van en el código: son públicas por diseño y la seguridad la ponen las reglas por fila (RLS). La clave secreta («service_role») **nunca** va al repositorio ni a la app.
+  - **Entrar:** correo, nombre y contraseña, más un **código del grupo** que el usuario pasa por WhatsApp. Sin código, la cuenta no ve ni sube nada. El código no está en el repositorio: se guarda en una tabla sin acceso y lo comprueba la función `unirse_al_grupo`. Elegido por el usuario frente a «tú das de alta a cada uno» y «enlace por correo». Se quita la confirmación por correo, porque el plan gratis manda muy pocos correos; la protección la da el código.
+  - **Datos:** tablas `miembros` y `fotos` (ruta, km, lat, lon, fecha, cómo se situó: gps, hora o a mano, autor), almacén privado `fotos` con una carpeta por persona. Esquema en `supabase/esquema.sql`.
+  - **Al subir**, en el móvil:
+    - se lee el EXIF (GPS y hora) con un lector propio, sin librería;
+    - se sitúa en la ruta por GPS; si no hay GPS, por la hora frente al GPX (solo vale si es del mismo día del GPX) o a mano tocando el perfil;
+    - se achica (~1600 px y una miniatura de ~400 px) y se sube.
+  - **Ojo, iPhone:** Safari puede quitar la ubicación de las fotos al subirlas desde la web, así que el modo «a mano» es imprescindible. Idea para luego: con la ruta iniciada, guardar en el móvil el recorrido con horas para situar por hora las fotos de ese día.
 - **Privacidad:** el repositorio y la web son **públicos**. Fotos con caras de los amigos en un repo público es una decisión del grupo: preguntar antes. Alternativas: repo privado aparte para las fotos, o la opción B con acceso solo para el grupo.
 - **Durar décadas:** los originales no viven solo en la app. La app guarda copias para verlas; los originales, en un sitio del grupo (disco, nube). Formato de datos sencillo y documentado (JSON con `ruta`, `km`, `lat`, `lon`, `fecha`, `autor`, `archivo`) para que se pueda migrar o exportar dentro de 30 años, aunque la app ya no exista.
 
