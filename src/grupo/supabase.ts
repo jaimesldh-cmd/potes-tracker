@@ -10,7 +10,8 @@ const CLAVE_PRUEBAS = 'potes-tracker:supabase-pruebas';
 function destino(): { url: string; clave: string } {
   try {
     const o = JSON.parse(localStorage.getItem(CLAVE_PRUEBAS) ?? 'null') as { url?: string; clave?: string } | null;
-    if (o?.url && o.clave) return { url: o.url, clave: o.clave };
+    // Con la prueba puesta manda ella, aunque venga vacía («sin Supabase»).
+    if (o) return { url: o.url ?? '', clave: o.clave ?? '' };
   } catch {
     // nada
   }

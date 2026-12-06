@@ -27,5 +27,5 @@ export const ZOOM_MAXIMO = 19;
  * las reglas de `supabase/esquema.sql`. La clave secreta (service_role) NUNCA va aquí.
  * Vacías: la parte del grupo sale como «aún no está lista».
  */
-export const SUPABASE_URL = '';
-export const SUPABASE_CLAVE = '';
+export const SUPABASE_URL = 'https://pyumhgqwmqkeycpjhqls.supabase.co';
+export const SUPABASE_CLAVE = 'sb_publishable_6jXu2Wk9pQHGXNj2rZEt5g_fnBKcJgF';

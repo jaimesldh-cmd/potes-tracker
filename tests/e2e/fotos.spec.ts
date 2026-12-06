@@ -155,6 +155,9 @@ test('sin cuenta, la ficha invita a entrar; con cuenta se sube una foto puesta a
 });
 
 test('sin Supabase configurado, no sale nada de fotos', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('potes-tracker:supabase-pruebas', JSON.stringify({ url: '', clave: '' }));
+  });
   await page.goto('./');
   await abrirFicha(page, info);
   await expect(page.locator('[data-bloque="fotos"]')).toBeHidden();
