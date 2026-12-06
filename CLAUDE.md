@@ -240,11 +240,15 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
 - **Dudas del usuario (6 dic 2026):** «no quiero que se me apelmace todo»; son unas 20 personas y cada una tiene muchas fotos; no quiere que salgan las de todos ni fotos por todo el mapa. Ideas suyas: que cada uno suba solo las fotos que quiera; ver las mías o las que yo elija; que sea una opción que se activa, quizá solo dentro de una ruta.
 - **Propuesta de Claude (6 dic 2026, pendiente de que el usuario decida):**
   - Las fotos viven **dentro de la ruta**: en la ficha, una tira de miniaturas ordenadas por km. Al tocar una se ve grande con su punto en el mapa y en el perfil. En el mapa general no sale ninguna; la capa «Fotos» viene apagada y, encendida, solo enseña las de la ruta abierta, agrupadas.
-  - **Pocas y elegidas:** cada persona sube solo las que quiera, con un tope (p. ej. 5 por ruta y año). Al subir, la app saca el sitio de la foto (GPS o la hora frente al GPX) y la achica; los originales se quedan en el móvil de cada uno.
+  - **Elegidas:** cada persona sube solo las que quiera (sin tope, decidido el 6 dic 2026). Al subir, la app saca el sitio de la foto (GPS o la hora frente al GPX) y la achica; los originales se quedan en el móvil de cada uno.
   - **Filtros:** por año, por persona, «solo las mías».
   - **Subir desde la app** necesita que cada uno entre con su nombre (fase 6, cuentas) y un almacén privado del grupo (p. ej. Supabase, ~1 GB gratis ≈ 5.000 fotos achicadas), así las fotos no son públicas.
   - Alternativa más simple sin cuentas: una persona recoge las mejores y se publican con la web, pero serían **públicas**.
-  - Decisiones que faltan del usuario: ¿públicas o solo el grupo? ¿Sube cada uno o una persona? ¿Tope por persona?
+- **Decidido por el usuario (6 dic 2026):**
+  - **Solo para el grupo**, no públicas («no quiero que las vea todo el mundo»).
+  - **Cada uno elige y sube sus fotos** desde la app; nunca se vuelcan todas automáticamente («se vuelve un descontrol»).
+  - **Sin límite** de fotos por persona.
+  - Así que hace falta la opción de subir desde la app: cuentas (fase 6) más un almacén privado (p. ej. Supabase). Las fotos van con la fase 6, no esperan a la 7.
 - **Privacidad:** el repositorio y la web son **públicos**. Fotos con caras de los amigos en un repo público es una decisión del grupo: preguntar antes. Alternativas: repo privado aparte para las fotos, o la opción B con acceso solo para el grupo.
 - **Durar décadas:** los originales no viven solo en la app. La app guarda copias para verlas; los originales, en un sitio del grupo (disco, nube). Formato de datos sencillo y documentado (JSON con `ruta`, `km`, `lat`, `lon`, `fecha`, `autor`, `archivo`) para que se pueda migrar o exportar dentro de 30 años, aunque la app ya no exista.
 
@@ -277,7 +281,7 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 4. **Logística y capas de montaña** (6.1, 6.2, 6.3), con pueblos y el panel «Qué ver en el mapa». *(Hecha)*
 5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable. *(Hecha)* Pendiente: probarla en un móvil de verdad en la montaña.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
-7. **Características y fotos (obligatoria)** (6.6, 6.7), con las fotos como capa que se enciende y se apaga, y como opciones las fotos al pasar por su sitio y «Repetir la foto»: cuando el usuario traiga la lista de características acordada con el grupo y decida dónde guardar las fotos. Las fotos por la opción A se pueden adelantar a la fase 6 si el usuario quiere.
+7. **Características y fotos (obligatoria)** (6.6, 6.7), con las fotos como capa que se enciende y se apaga, y como opciones las fotos al pasar por su sitio y «Repetir la foto»: cuando el usuario traiga la lista de características acordada con el grupo. Fotos decididas el 6 dic 2026: privadas del grupo, cada uno sube las que elige y sin límite; se hacen junto con las cuentas de la fase 6.
 
 ---
 
