@@ -237,6 +237,14 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
 
 - *Opción A, sin cuentas (se puede hacer antes de la fase 6):* el usuario pasa las fotos a Claude Code, un script las coloca en la ruta, crea dos copias ligeras (miniatura ~400 px y grande ~1.600 px, WebP o JPEG) y guarda los datos en `data/fotos.json`. **Quitar todo el EXIF de las copias** (GPS incluido: el km ya está calculado). Límite práctico de GitHub Pages: ~1 GB por repositorio, unas 2.000–3.000 fotos con copias ligeras.
 - *Opción B, con cuentas (fase 6):* cada uno sube fotos desde el móvil, en la ruta o después. Necesita almacenamiento (p. ej. Supabase Storage en la UE) y revisar los límites del plan gratuito.
+- **Dudas del usuario (6 dic 2026):** «no quiero que se me apelmace todo»; son unas 20 personas y cada una tiene muchas fotos; no quiere que salgan las de todos ni fotos por todo el mapa. Ideas suyas: que cada uno suba solo las fotos que quiera; ver las mías o las que yo elija; que sea una opción que se activa, quizá solo dentro de una ruta.
+- **Propuesta de Claude (6 dic 2026, pendiente de que el usuario decida):**
+  - Las fotos viven **dentro de la ruta**: en la ficha, una tira de miniaturas ordenadas por km. Al tocar una se ve grande con su punto en el mapa y en el perfil. En el mapa general no sale ninguna; la capa «Fotos» viene apagada y, encendida, solo enseña las de la ruta abierta, agrupadas.
+  - **Pocas y elegidas:** cada persona sube solo las que quiera, con un tope (p. ej. 5 por ruta y año). Al subir, la app saca el sitio de la foto (GPS o la hora frente al GPX) y la achica; los originales se quedan en el móvil de cada uno.
+  - **Filtros:** por año, por persona, «solo las mías».
+  - **Subir desde la app** necesita que cada uno entre con su nombre (fase 6, cuentas) y un almacén privado del grupo (p. ej. Supabase, ~1 GB gratis ≈ 5.000 fotos achicadas), así las fotos no son públicas.
+  - Alternativa más simple sin cuentas: una persona recoge las mejores y se publican con la web, pero serían **públicas**.
+  - Decisiones que faltan del usuario: ¿públicas o solo el grupo? ¿Sube cada uno o una persona? ¿Tope por persona?
 - **Privacidad:** el repositorio y la web son **públicos**. Fotos con caras de los amigos en un repo público es una decisión del grupo: preguntar antes. Alternativas: repo privado aparte para las fotos, o la opción B con acceso solo para el grupo.
 - **Durar décadas:** los originales no viven solo en la app. La app guarda copias para verlas; los originales, en un sitio del grupo (disco, nube). Formato de datos sencillo y documentado (JSON con `ruta`, `km`, `lat`, `lon`, `fecha`, `autor`, `archivo`) para que se pueda migrar o exportar dentro de 30 años, aunque la app ya no exista.
 
