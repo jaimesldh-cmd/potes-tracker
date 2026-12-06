@@ -107,6 +107,10 @@ grant execute on function public.unirse_al_grupo(text, text) to authenticated;
 revoke all on function public.es_miembro() from public, anon;
 grant execute on function public.es_miembro() to authenticated;
 
+-- Los proyectos nuevos de Supabase no dan acceso a las tablas por defecto: se da aquí,
+-- solo a quien ha entrado con su cuenta; las reglas de abajo deciden qué filas ve cada uno.
+grant select, update (nombre) on public.miembros to authenticated;
+
 drop policy if exists "miembros: los del grupo se ven" on public.miembros;
 create policy "miembros: los del grupo se ven" on public.miembros
   for select to authenticated using (public.es_miembro());
@@ -140,6 +144,8 @@ create table if not exists public.fotos (
 create index if not exists fotos_ruta on public.fotos (ruta, km);
 
 alter table public.fotos enable row level security;
+
+grant select, insert, update, delete on public.fotos to authenticated;
 
 drop policy if exists "fotos: las ve el grupo" on public.fotos;
 create policy "fotos: las ve el grupo" on public.fotos
