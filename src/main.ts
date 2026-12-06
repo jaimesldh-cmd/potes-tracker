@@ -58,6 +58,18 @@ const rutaIniciada = new RutaIniciada({
   // En el móvil, se cierra la ficha para ver el mapa.
   alIniciar: () => panel.cerrar(),
   abrirFicha: () => panel.mostrarFicha(true),
+  alternarPerfil: () => {
+    const ruta = rutaIniciada.rutaActual;
+    if (!ruta) return;
+    if (perfilMapa.estaAbierta()) {
+      history.back();
+      return;
+    }
+    panel.cederHistoria({ potesPerfilMapa: true });
+    perfilMapa.abrir(ruta, ficha.marcas(ruta), false);
+    const p = rutaIniciada.ultimo;
+    perfilMapa.fijarPosicion(p && !p.lejos ? p.enRuta.km : null);
+  },
 });
 construirTipoMapa(panel.seccionMapa, mapas);
 construirVerEnMapa(panel.seccionVer, capasMontana);
@@ -82,7 +94,8 @@ if ('serviceWorker' in navigator) {
 }
 // Móvil: el perfil de altitud sobre el mapa; al cerrarlo se vuelve a la ficha.
 const perfilMapa = new PerfilEnMapa(mapa, capaRutas, () => {
-  if (estado.seleccionada) panel.mostrarFicha(true);
+  // Con la ruta iniciada se queda en el mapa; si no, se vuelve a la ficha.
+  if (!rutaIniciada.id && estado.seleccionada) panel.mostrarFicha(true);
 });
 const ficha = new Ficha(panel.ficha, {
   estado,
@@ -101,7 +114,20 @@ const ficha = new Ficha(panel.ficha, {
     perfilMapa.abrir(ruta, marcas);
   },
 });
-rutaIniciada.alCambiar(() => ficha.refrescarIniciar());
+rutaIniciada.alCambiar(() => {
+  ficha.refrescarIniciar();
+  if (!rutaIniciada.id) {
+    ficha.fijarPosicion(null, null);
+    if (perfilMapa.estaAbierta()) perfilMapa.cerrar();
+  }
+});
+// Con la ruta iniciada, el perfil marca dónde estás.
+rutaIniciada.alProgreso((p, ruta) => {
+  const km = p.lejos ? null : p.enRuta.km;
+  ficha.fijarPosicion(ruta.id, km);
+  if (perfilMapa.id === ruta.id) perfilMapa.fijarPosicion(km);
+});
+perfilMapa.alCambiar(() => rutaIniciada.marcarPerfil(perfilMapa.estaAbierta()));
 
 // Ficha abierta o lista, según haya ruta seleccionada.
 estado.alCambiar(() => {

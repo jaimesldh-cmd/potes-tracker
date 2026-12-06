@@ -54,7 +54,7 @@ test('carga el mapa con satélite PNOA y el Hotel del Oso', async ({ page }, inf
 
   // Satélite PNOA por defecto, con su atribución.
   await esperarTeselas(page, 'pnoa-ma');
-  await expect(page.locator('.leaflet-control-attribution')).toContainText('PNOA');
+  await expect(page.locator('.tipo-mapa__creditos')).toContainText('PNOA');
 
   await page.screenshot({ path: `${CAPTURAS}/${info.project.name}-inicio.png` });
   expect(errores).toEqual([]);
@@ -75,7 +75,6 @@ test('«Tipo de mapa» cambia entre los cinco mapas, enseña los créditos y rec
       await abrirSelector(page);
       await page.getByRole('radio', { name: nombre }).click({ timeout: 10_000 });
       await esperarTeselas(page, url);
-      await expect(page.locator('.leaflet-control-attribution')).toContainText(atribucion);
       await expect(page.locator('.tipo-mapa__creditos')).toContainText(atribucion);
     });
   }
@@ -140,13 +139,11 @@ test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({
     await expect(page.getByRole('button', { name: 'Abrir el menú' })).toBeHidden();
   }
 
-  // Sin escala, sin botón de capas y sin «i»: los créditos se ven al abrir y se van solos.
+  // Sobre el mapa, nada de escala, botón de capas ni créditos: los créditos, en el menú.
   await expect(page.locator('.leaflet-control-scale')).toHaveCount(0);
   await expect(page.locator('.leaflet-control-layers')).toHaveCount(0);
-  const creditos = page.locator('.leaflet-control-attribution');
-  await expect(creditos).toContainText('OpenStreetMap');
-  await expect(creditos).toHaveClass(/creditos--oculto/, { timeout: 10_000 });
-  await expect(creditos).toBeHidden();
+  await expect(page.locator('.leaflet-control-attribution')).toHaveCount(0);
+  await expect(page.locator('.tipo-mapa__creditos')).toContainText('OpenStreetMap');
 
   // Los botones del mapa miden al menos 44 px.
   const botones = info.project.name === 'pc' ? ['Acercar', 'Alejar', 'Dónde estoy'] : ['Dónde estoy'];

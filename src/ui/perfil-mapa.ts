@@ -14,6 +14,7 @@ export class PerfilEnMapa {
   private readonly barra: HTMLElement;
   private readonly perfil: Perfil;
   private abierta = false;
+  private oyentes: (() => void)[] = [];
   /** Ruta que se está viendo. */
   id: string | null = null;
 
@@ -47,16 +48,32 @@ export class PerfilEnMapa {
     });
   }
 
-  abrir(ruta: Ruta, marcas: MarcaPerfil[]): void {
+  /** Abre la barra. Con la ruta iniciada no se encuadra: el mapa te sigue a ti. */
+  abrir(ruta: Ruta, marcas: MarcaPerfil[], encuadrarRuta = true): void {
     this.barra.querySelector<HTMLElement>('.perfil-mapa__color')!.style.background = ruta.color;
     this.barra.querySelector('.perfil-mapa__nombre')!.textContent = ruta.nombre;
     this.barra.hidden = false;
     this.abierta = true;
     this.id = ruta.id;
     document.body.classList.add('con-perfil-mapa');
+    for (const fn of this.oyentes) fn();
     this.perfil.mostrar(ruta, marcas);
-    const limites = this.capaRutas.limites(ruta.id);
+    this.barra.querySelector('.perfil-mapa__ayuda')!.textContent = encuadrarRuta
+      ? 'Pasa el dedo por la gráfica'
+      : 'El punto azul eres tú. Pasa el dedo por la gráfica';
+    document.documentElement.style.setProperty('--alto-perfil', `${this.barra.offsetHeight}px`);
+    const limites = encuadrarRuta ? this.capaRutas.limites(ruta.id) : undefined;
     if (limites) encuadrar(this.mapa, [limites], { abajo: this.barra.offsetHeight });
+  }
+
+  /** Dónde estás en la gráfica (con la ruta iniciada). */
+  fijarPosicion(km: number | null): void {
+    this.perfil.fijarPosicion(km);
+  }
+
+  /** Al abrirse o cerrarse. */
+  alCambiar(fn: () => void): void {
+    this.oyentes.push(fn);
   }
 
   estaAbierta(): boolean {
@@ -71,6 +88,7 @@ export class PerfilEnMapa {
     this.barra.hidden = true;
     document.body.classList.remove('con-perfil-mapa');
     this.capaRutas.moverCursor(null);
+    for (const fn of this.oyentes) fn();
     if (volver) this.alCerrar();
   }
 }

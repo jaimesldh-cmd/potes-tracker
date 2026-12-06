@@ -66,6 +66,23 @@ test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras 
   await expect(page.locator('.leaflet-rutas-pane path[stroke="#e8590c"]')).toHaveCount(1);
   await page.screenshot({ path: `tests/capturas/${info.project.name}-ruta-iniciada.png` });
 
+  // «Perfil» (móvil): la gráfica sobre el mapa con «Estás aquí»; se cierra y sigue en el mapa.
+  if (info.project.name === 'movil') {
+    const boton = tarjeta.getByRole('button', { name: 'Perfil', exact: true });
+    await boton.click();
+    const barra = page.getByRole('region', { name: 'Perfil de altitud sobre el mapa' });
+    await expect(barra).toBeVisible();
+    await expect(boton).toHaveAttribute('aria-pressed', 'true');
+    await expect(barra.locator('.perfil__yo')).toHaveCount(1);
+    await page.screenshot({ path: 'tests/capturas/movil-ruta-iniciada-perfil.png' });
+    await boton.click();
+    await expect(barra).toBeHidden();
+    await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
+  } else {
+    // En PC, «Estás aquí» en el perfil de la ficha.
+    await expect(page.locator('.ficha .perfil__yo')).toHaveCount(1);
+  }
+
   // Te sales del camino: unos 300 m al este.
   const p = await puntoDeRuta(page, 0.35);
   await context.setGeolocation({ latitude: p.latitude, longitude: p.longitude + 0.0037, accuracy: 10 });

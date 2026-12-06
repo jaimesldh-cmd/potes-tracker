@@ -40,6 +40,8 @@ export interface DependenciasSeguimiento {
   alIniciar: () => void;
   /** Vuelve a abrir la ficha de la ruta (al tocar su nombre en la tarjeta). */
   abrirFicha: () => void;
+  /** Botón «Perfil»: enseña u oculta el perfil de altitud sobre el mapa (móvil). */
+  alternarPerfil: () => void;
 }
 
 /** Paso de la simulación: unos 150 m cada medio segundo. */
@@ -69,6 +71,7 @@ export class RutaIniciada {
         <span class="seguimiento__vivo" aria-hidden="true"></span>
         <button type="button" class="seguimiento__nombre" aria-label="Ver la ficha de la ruta"></button>
         <span class="seguimiento__simulacion" hidden>Simulación</span>
+        <button type="button" class="boton boton--pequeno seguimiento__perfil" aria-pressed="false">Perfil</button>
         <button type="button" class="boton boton--pequeno seguimiento__terminar">Terminar</button>
       </div>
       <div class="seguimiento__barra" hidden><span></span></div>
@@ -82,11 +85,22 @@ export class RutaIniciada {
     });
     this.tarjeta.querySelector('.seguimiento__terminar')!.addEventListener('click', () => this.terminar());
     this.tarjeta.querySelector('.seguimiento__nombre')!.addEventListener('click', () => this.dep.abrirFicha());
+    this.tarjeta.querySelector('.seguimiento__perfil')!.addEventListener('click', () => this.dep.alternarPerfil());
     document.getElementById('app')!.append(this.tarjeta);
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && this.ruta) void this.mantenerPantalla();
     });
+  }
+
+  /** Pinta el botón «Perfil» como pulsado o no. */
+  marcarPerfil(abierto: boolean): void {
+    this.tarjeta.querySelector('.seguimiento__perfil')!.setAttribute('aria-pressed', String(abierto));
+  }
+
+  /** Ruta iniciada (la ruta entera). */
+  get rutaActual(): Ruta | null {
+    return this.ruta;
   }
 
   get id(): string | null {

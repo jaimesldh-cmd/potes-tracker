@@ -27,6 +27,8 @@ export class Perfil {
   private svg: SVGSVGElement | null = null;
   private cursor: SVGGElement | null = null;
   private kmCursor: number | null = null;
+  /** Con la ruta iniciada: dónde estás (km), para marcarlo en la gráfica. */
+  private kmYo: number | null = null;
   private observador: ResizeObserver;
 
   constructor(
@@ -50,7 +52,15 @@ export class Perfil {
       return;
     }
     this.kmCursor = null;
+    this.kmYo = null;
     this.alMoverCursor(null);
+    this.dibujar();
+  }
+
+  /** Marca en la gráfica dónde estás («Estás aquí»); null lo quita. */
+  fijarPosicion(km: number | null): void {
+    if (km === this.kmYo) return;
+    this.kmYo = km;
     this.dibujar();
   }
 
@@ -113,6 +123,20 @@ export class Perfil {
       t.textContent = `${m.titulo} · km ${numero(m.km, 1)}`;
       marca.append(t);
       svg.append(marca);
+    }
+
+    // Dónde estás, con la ruta iniciada.
+    if (this.kmYo !== null) {
+      const p = enKm(puntos, this.kmYo);
+      const yo = el<SVGGElement>('g', { class: 'perfil__yo' });
+      yo.append(
+        el('line', { class: 'perfil__yo-linea', x1: x(p.km), x2: x(p.km), y1: M.arr, y2: base }),
+        el('circle', { class: 'perfil__yo-punto', cx: x(p.km), cy: y(p.ele), r: 6.5 }),
+      );
+      const t = el('title', {});
+      t.textContent = `Estás aquí · km ${numero(p.km, 1)} · ${numero(p.ele)} m`;
+      yo.append(t);
+      svg.append(yo);
     }
 
     // Cursor.

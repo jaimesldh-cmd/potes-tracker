@@ -32,7 +32,7 @@ export function construirTipoMapa(contenedor: HTMLElement, mapas: MapaApp): void
     const actual = mapas.actual();
     for (const r of radios) r.checked = r.value === actual.id;
     // Los textos de atribución son nuestros (capas-base.ts), con enlaces.
-    creditos.innerHTML = `Créditos del mapa: ${actual.capa.getAttribution?.() ?? ''}. Pueblos, fuentes y demás: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>.`;
+    creditos.innerHTML = `Créditos del mapa: ${actual.capa.getAttribution?.() ?? ''}. Pueblos, fuentes y demás: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>. Mapa hecho con <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.`;
   };
   mapas.alCambiar(pintar);
   pintar();

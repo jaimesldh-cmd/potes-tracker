@@ -27,9 +27,8 @@ export function crearMapa(contenedor: HTMLElement): MapaApp {
 
   // + y −: solo en PC (en el móvil se acerca con los dedos; lo oculta el CSS).
   L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
-  const creditos = L.control
-    .attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' })
-    .addTo(mapa);
+  // Los créditos de los mapas no van sobre el mapa (lo pidió el usuario): están en el
+  // menú, en «Tipo de mapa» (tipo-mapa.ts).
 
   const capas = crearCapasBase();
   const guardada = leerCapaGuardada();
@@ -38,7 +37,6 @@ export function crearMapa(contenedor: HTMLElement): MapaApp {
 
   for (const c of capas) vigilarErrores(c);
   actual.capa.addTo(mapa);
-  const enseñarCreditos = creditosFugaces(creditos.getContainer()!);
 
   const oyentes: (() => void)[] = [];
   const elegir = (id: string) => {
@@ -48,7 +46,6 @@ export function crearMapa(contenedor: HTMLElement): MapaApp {
     nueva.capa.addTo(mapa);
     actual = nueva;
     guardarCapa(id);
-    enseñarCreditos();
     for (const fn of oyentes) fn();
   };
 
@@ -98,21 +95,4 @@ function guardarCapa(id: string): void {
   } catch {
     // Sin almacenamiento (modo privado): no pasa nada.
   }
-}
-
-/**
- * Créditos de los mapas (obligatorios por las licencias del IGN, Esri y OpenStreetMap):
- * se ven unos segundos al abrir la app y al cambiar de mapa, y luego desaparecen para
- * no estorbar. Siempre están en el menú, en «Tipo de mapa».
- */
-function creditosFugaces(contenedor: HTMLElement): () => void {
-  contenedor.classList.add('creditos');
-  let temporizador = 0;
-  const enseñar = () => {
-    contenedor.classList.remove('creditos--oculto');
-    clearTimeout(temporizador);
-    temporizador = window.setTimeout(() => contenedor.classList.add('creditos--oculto'), 6000);
-  };
-  enseñar();
-  return enseñar;
 }

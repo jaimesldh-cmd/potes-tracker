@@ -45,64 +45,28 @@ body {
 }
 
 /*
- * iPhone con la app instalada (iOS 26): el sistema pinta por su cuenta una franja abajo
- * (del alto de la barra de estado) que ninguna web puede ocupar, del color del fondo de
- * la página (WebKit 301994, 301108). Y arriba difumina lo que pasa bajo la hora.
- * Para que quede bien: fondo verde oscuro, una franja lisa verde bajo la hora y el mapa
- * fundiéndose en ese verde arriba y abajo, como si fuera a propósito.
+ * iPhone con la app instalada (iOS 26): si la página mide justo lo que iOS dice que
+ * mide la pantalla, iOS la deja más corta (le resta la barra de estado) y abajo queda
+ * una franja vacía (WebKit 301108). Con la página tan alta como la pantalla entera
+ * (100vh, que en la app instalada incluye la barra de estado), iOS la estira y el mapa
+ * llega abajo del todo. Arreglo de github.com/LivingSparks10/ios-pwa-status-bar-gap (MIT).
+ * Si aun así queda algo, el fondo es verde oscuro.
  */
 html,
 body {
   background: var(--verde-oscuro);
 }
 
-/* Bajo la hora y la batería, verde liso (por encima de todo). */
-body::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: env(safe-area-inset-top);
-  background: var(--verde-oscuro);
-  z-index: 2000;
-  pointer-events: none;
-}
-
-/*
- * El mapa (solo las teselas: por debajo de las rutas y de los botones) se funde en
- * verde arriba y, en el móvil, abajo detrás de las tarjetas.
- */
-#mapa::before,
-#mapa::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 350;
-  pointer-events: none;
-}
-
-#mapa::before {
-  top: 0;
-  height: calc(env(safe-area-inset-top) + 24px);
-  background: linear-gradient(to bottom, var(--verde-oscuro) env(safe-area-inset-top), rgb(31 61 43 / 0));
-}
-
-#mapa::after {
-  bottom: 0;
-  height: calc(var(--alto-carrusel, 0px) * 0.7 + env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, rgb(31 61 43 / 0), var(--verde-oscuro));
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html,
+  body {
+    height: 100vh;
+  }
 }
 
 /* En el móvil sobran el + y −: se acerca con los dedos. */
 .leaflet-control-zoom {
   display: none;
-}
-
-/* Créditos de los mapas: unos segundos y desaparecen. */
-#mapa .leaflet-bottom {
-  bottom: env(safe-area-inset-bottom);
 }
 
 /* Panel: pantalla completa que sube por encima del mapa. */
@@ -379,10 +343,6 @@ body::before {
     inset: 0 0 0 var(--ancho-panel-pc);
   }
 
-  #mapa::after {
-    display: none;
-  }
-
   #mapa .leaflet-bottom {
     bottom: 0;
   }
@@ -437,45 +397,6 @@ body::before {
 
 .leaflet-control-attribution {
   font-size: 11px;
-}
-
-/* Créditos: se ven unos segundos y se van (siempre están en el menú, «Tipo de mapa»). */
-.leaflet-control-attribution.creditos {
-  max-width: calc(100vw - 20px);
-  margin: 0 6px 6px 0;
-  padding: 2px 8px;
-  border-radius: 12px;
-  background: rgb(255 255 255 / 0.85);
-  line-height: 20px;
-  transition:
-    opacity 0.6s ease,
-    visibility 0s linear 0s;
-}
-
-.leaflet-control-attribution.creditos--oculto {
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.6s ease,
-    visibility 0s linear 0.6s;
-}
-
-/* En el móvil, abajo están las tarjetas: los créditos salen arriba, entre los botones. */
-@media (max-width: 899px) {
-  #mapa .leaflet-bottom.leaflet-right {
-    top: calc(env(safe-area-inset-top) + 12px);
-    bottom: auto;
-    left: 70px;
-    right: 70px;
-    display: flex;
-    justify-content: center;
-  }
-
-  #mapa .leaflet-bottom.leaflet-right .leaflet-control-attribution.creditos {
-    float: none;
-    margin: 0;
-    text-align: center;
-  }
 }
 
 /* Los botones de arriba, por debajo de la hora y la batería (iPhone con la app instalada). */
@@ -1610,5 +1531,38 @@ body::before {
   .ficha__perfil-mapa,
   .perfil-mapa {
     display: none !important;
+  }
+}
+
+/* «Estás aquí» en el perfil, con la ruta iniciada. */
+.perfil__yo-linea {
+  stroke: #1c7ed6;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.perfil__yo-punto {
+  fill: #1c7ed6;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+/* Botón «Perfil» de la tarjeta de la ruta iniciada (en PC el perfil ya está en la ficha). */
+.boton.seguimiento__perfil[aria-pressed='true'] {
+  background: var(--verde-oscuro);
+  color: #fff;
+}
+
+@media (min-width: 900px) {
+  .seguimiento__perfil {
+    display: none;
+  }
+}
+
+/* Con el perfil sobre el mapa, los avisos salen por encima de la gráfica. */
+@media (max-width: 899px) {
+  .con-perfil-mapa .avisos {
+    top: auto;
+    bottom: calc(var(--alto-perfil, 220px) + 12px);
   }
 }

@@ -148,6 +148,16 @@ export class Ficha {
     boton.classList.toggle('boton--peligro', iniciada);
   }
 
+  /** Con la ruta iniciada, marca en el perfil dónde estás (si es la ruta de la ficha). */
+  fijarPosicion(id: string | null, km: number | null): void {
+    this.perfil.fijarPosicion(id !== null && id === this.mostrada ? km : null);
+  }
+
+  /** Marcas del perfil (fuentes y refugios) de una ruta. */
+  marcas(ruta: Ruta): MarcaPerfil[] {
+    return this.marcasPerfil(ruta);
+  }
+
   olvidar(): void {
     this.mostrada = null;
   }
