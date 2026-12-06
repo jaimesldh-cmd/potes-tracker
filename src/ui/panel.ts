@@ -30,6 +30,11 @@ export interface Panel {
   abrirMenu(): void;
   /** Móvil: cierra el panel y vuelve al mapa. */
   cerrar(): void;
+  /**
+   * Móvil: cierra el panel dejando su entrada del historial a otra vista sobre el mapa
+   * (el perfil sobre el mapa), para que el «atrás» del móvil la cierre a ella.
+   */
+  cederHistoria(estado: object): void;
   abierto(): boolean;
   esPc(): boolean;
   /** Cuando el usuario cierra el panel (×, «atrás»…) con la ficha abierta. */
@@ -118,6 +123,17 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     if ((history.state as { potesPanel?: boolean } | null)?.potesPanel) history.back();
   };
 
+  const cederHistoria = (nuevo: object) => {
+    if (abierto && (history.state as { potesPanel?: boolean } | null)?.potesPanel) {
+      abierto = false;
+      pintar();
+      history.replaceState(nuevo, '');
+    } else {
+      cerrar();
+      history.pushState(nuevo, '');
+    }
+  };
+
   /** Cierre pedido por el usuario: avisa (para deseleccionar la ruta). */
   const cerrarUsuario = () => {
     const conFicha = !ficha.hidden;
@@ -172,6 +188,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
     mostrarFicha,
     abrirMenu: () => menu.click(),
     cerrar,
+    cederHistoria,
     abierto: () => abierto,
     esPc: () => pc.matches,
     alCerrar: (fn) => oyentes.push(fn),

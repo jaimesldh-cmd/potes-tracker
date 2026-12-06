@@ -15,6 +15,7 @@ import { ListaRutas, pintarErrorRutas } from './ui/lista-rutas';
 import { construirVerEnMapa } from './ui/ver-en-mapa';
 import { construirTipoMapa } from './ui/tipo-mapa';
 import { Carrusel } from './ui/carrusel';
+import { PerfilEnMapa } from './ui/perfil-mapa';
 import { construirSinConexion } from './ui/sin-conexion';
 import { registerSW } from 'virtual:pwa-register';
 import { crearPanel } from './ui/panel';
@@ -79,6 +80,10 @@ if ('serviceWorker' in navigator) {
     },
   });
 }
+// Móvil: el perfil de altitud sobre el mapa; al cerrarlo se vuelve a la ficha.
+const perfilMapa = new PerfilEnMapa(mapa, capaRutas, () => {
+  if (estado.seleccionada) panel.mostrarFicha(true);
+});
 const ficha = new Ficha(panel.ficha, {
   estado,
   alMoverCursor: (pos) => capaRutas.moverCursor(pos),
@@ -91,12 +96,18 @@ const ficha = new Ficha(panel.ficha, {
   rutaIniciada: () => rutaIniciada.id,
   iniciarRuta: (id) => rutaIniciada.iniciar(id),
   terminarRuta: () => rutaIniciada.terminar(),
+  verPerfilEnMapa: (ruta, marcas) => {
+    panel.cederHistoria({ potesPerfilMapa: true });
+    perfilMapa.abrir(ruta, marcas);
+  },
 });
 rutaIniciada.alCambiar(() => ficha.refrescarIniciar());
 
 // Ficha abierta o lista, según haya ruta seleccionada.
 estado.alCambiar(() => {
   const ruta = estado.rutaSeleccionada;
+  // Otra ruta (o ninguna): el perfil sobre el mapa ya no vale.
+  if (perfilMapa.estaAbierta() && ruta?.id !== perfilMapa.id) perfilMapa.cerrar();
   if (!ruta) {
     if (!panel.ficha.hidden) {
       panel.mostrarFicha(false);

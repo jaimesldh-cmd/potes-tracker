@@ -61,6 +61,9 @@ test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras 
   expect(hecho).toBeLessThan(8);
   // En el móvil se cierra la ficha para ver el mapa.
   if (info.project.name === 'movil') await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
+  // Con la ruta iniciada, las demás rutas desaparecen del mapa.
+  await expect(page.locator('.leaflet-rutas-pane path[stroke="#1971c2"]')).toHaveCount(0);
+  await expect(page.locator('.leaflet-rutas-pane path[stroke="#e8590c"]')).toHaveCount(1);
   await page.screenshot({ path: `tests/capturas/${info.project.name}-ruta-iniciada.png` });
 
   // Te sales del camino: unos 300 m al este.
@@ -76,6 +79,8 @@ test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras 
   await page.getByRole('region', { name: 'Ruta iniciada' }).getByRole('button', { name: 'Terminar' }).click();
   await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeHidden();
   await expect(page.locator('.posicion__punto')).toHaveCount(0);
+  // Al terminar vuelven las demás.
+  await expect(page.locator('.leaflet-rutas-pane path[stroke="#1971c2"]')).toHaveCount(1);
   await page.reload();
   await expect(page.locator('.lista-rutas__fila').first()).toBeAttached();
   await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toBeHidden();
@@ -89,11 +94,15 @@ test('lejos de la ruta dice a cuánto está el inicio', async ({ page, context }
   await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toContainText(/Estás a \d+,\d km del inicio/);
   // Se ve la ruta entera, tu posición y una línea de puntos hasta el inicio.
   await expect(page.locator('path[stroke-dasharray="2 8"]')).toHaveCount(1);
-  const todo = await page.evaluate(() => {
-    const { mapa, capaRutas } = window.potesTracker!;
-    return mapa.getBounds().contains(capaRutas.limites('fuente-de-cosgaya')!) && mapa.getBounds().contains([43.3, -4.6]);
-  });
-  expect(todo).toBe(true);
+  // (con espera: el mapa puede estar aún moviéndose)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const { mapa, capaRutas } = window.potesTracker!;
+        return mapa.getBounds().contains(capaRutas.limites('fuente-de-cosgaya')!) && mapa.getBounds().contains([43.3, -4.6]);
+      }),
+    )
+    .toBe(true);
   const tarjeta = page.getByRole('region', { name: 'Ruta iniciada' });
   await expect(tarjeta.getByRole('link', { name: 'Cómo llegar al inicio' })).toHaveAttribute('href', /google\.com\/maps/);
 

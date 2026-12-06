@@ -52,12 +52,6 @@ export class Estado {
     this.guardarYAvisar();
   }
 
-  /** «Solo esta»: oculta las demás. */
-  soloEsta(id: string): void {
-    this.visibles = new Set([id]);
-    this.guardarYAvisar();
-  }
-
   seleccionar(id: string | null): void {
     if (id !== null) this.visibles.add(id); // una ruta seleccionada siempre se ve
     this.seleccionada = id;

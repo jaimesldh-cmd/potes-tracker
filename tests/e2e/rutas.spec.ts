@@ -96,7 +96,7 @@ test('casillas, «Todas», «Ninguna» y contador; se recuerda al volver', async
   await expect(page.locator(NARANJA)).toHaveCount(0);
 });
 
-test('ficha: datos, perfil con punto en el mapa, «Ir al inicio», «Solo esta» y ×', async ({ page }, info) => {
+test('ficha: datos, perfil con punto en el mapa, «Ir al inicio» y ×; sin «Solo esta»', async ({ page }, info) => {
   await abrirPanel(page, info);
   await fila(page, 'Fuente Dé').getByRole('button').click();
 
@@ -149,15 +149,13 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio», «Solo esta»
     `https://www.google.com/maps/dir/?api=1&destination=${final}`,
   );
 
-  // «Solo esta» oculta la otra.
-  await page.getByRole('button', { name: 'Solo esta' }).click();
-  await expect(page.locator(AZUL)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Solo esta' })).toBeDisabled();
+  // «Solo esta» se quitó (6 dic 2026): ya se hace con las casillas.
+  await expect(page.getByRole('button', { name: 'Solo esta' })).toHaveCount(0);
 
   // × cierra la ficha y deselecciona.
   await page.getByRole('button', { name: 'Cerrar la ficha' }).click();
   await expect(ficha).toBeHidden();
-  await expect(page.locator('.lista-rutas__contador')).toHaveText('1 de 2 visibles');
+  await expect(page.locator('.lista-rutas__contador')).toHaveText('2 de 2 visibles');
   await expect(page.locator(NARANJA)).toHaveAttribute('stroke-width', '4');
   await expect(page.locator('.leaflet-cursor-perfil-pane path')).toHaveCount(0);
 });
@@ -211,4 +209,38 @@ test('móvil: tarjetas de rutas sobre el mapa; al pasarlas se destaca la ruta y 
   await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
   await expect(page.locator('.ficha')).toBeHidden();
   await expect(page).toHaveURL(/potes-tracker\/$/);
+});
+
+test('móvil: el perfil sobre el mapa mueve el punto por la ruta; «atrás» vuelve a la ficha', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'Solo en móvil');
+  await page.locator('.carrusel__boton').first().click();
+  await page.getByRole('button', { name: 'Ver el perfil sobre el mapa' }).click();
+  const barra = page.getByRole('region', { name: 'Perfil de altitud sobre el mapa' });
+  await expect(barra).toBeVisible();
+  await expect(barra).toContainText('Fuente Dé → Cosgaya');
+  await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
+  await expect(page.locator('.carrusel')).toBeHidden();
+
+  // Pasar el dedo por la gráfica: sale el punto en el mapa, a la vista.
+  const zona = (await barra.locator('.perfil__zona').boundingBox())!;
+  await page.mouse.move(zona.x + zona.width * 0.5, zona.y + zona.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(zona.x + zona.width * 0.6, zona.y + zona.height / 2);
+  await expect(barra.locator('.perfil__cursor-texto')).toContainText('km');
+  await expect(page.locator('.leaflet-cursor-perfil-pane path')).toHaveCount(1);
+  const punto = (await page.locator('.leaflet-cursor-perfil-pane path').boundingBox())!;
+  const caja = (await barra.boundingBox())!;
+  expect(punto.y + punto.height).toBeLessThan(caja.y);
+  await page.mouse.up();
+  await page.screenshot({ path: `${CAPTURAS}/movil-perfil-mapa.png` });
+
+  // «Atrás» (o la ×) vuelve a la ficha.
+  await page.goBack();
+  await expect(barra).toBeHidden();
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Fuente Dé → Cosgaya');
+  await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
+  await page.getByRole('button', { name: 'Ver el perfil sobre el mapa' }).click();
+  await barra.getByRole('button', { name: 'Volver a la ficha' }).click();
+  await expect(barra).toBeHidden();
+  await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
 });

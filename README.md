@@ -59,12 +59,12 @@ Si una capa no carga, la app muestra un aviso discreto y propone otra. El mapa e
 ## Qué hace la app
 
 - **Mapa** con satélite por defecto; el tipo de mapa se elige en el menú, en **«Tipo de mapa»**. Pin fijo del Hotel del Oso. Los créditos de los mapas se ven unos segundos al abrir y al cambiar de mapa, y siempre en «Tipo de mapa».
-- **En el móvil**: mapa a pantalla completa con las **tarjetas de las rutas abajo**. Al pasarlas con el dedo, el mapa enseña esa ruta; al tocar una, se abre su ficha a pantalla completa. El botón **☰** abre el menú desde la izquierda, con apartados que se abren y cierran (Rutas, Tipo de mapa, Qué ver en el mapa, Mapa sin conexión; se recuerda cuáles dejaste abiertos). Sin botones sobre el mapa salvo ☰ y «Dónde estoy»: ni + y − (se acerca con los dedos), ni botón de capas, ni escala, ni «i». El «atrás» del móvil vuelve al mapa. En PC, todo en el panel de la izquierda.
+- **En el móvil**: mapa a pantalla completa con las **tarjetas de las rutas abajo**. Al pasarlas con el dedo, el mapa enseña esa ruta; al tocar una, se abre su ficha a pantalla completa. El botón **☰** abre el menú desde la izquierda, con apartados que se abren y cierran (Rutas, Tipo de mapa, Qué ver en el mapa, Mapa sin conexión; se recuerda cuáles dejaste abiertos). Sin botones sobre el mapa salvo ☰ y «Dónde estoy»: ni + y − (se acerca con los dedos), ni botón de capas, ni escala, ni «i». En la ficha, **«Ver el perfil sobre el mapa»** deja el perfil de altitud en una barra abajo: al pasar el dedo por la gráfica, el punto se mueve por la ruta (como al pasar el ratón en el ordenador). El «atrás» del móvil vuelve al mapa (o del perfil a la ficha). En PC, todo en el panel de la izquierda.
 - **Rutas** de colores con halo blanco; bolita verde en el inicio y roja en el final («Inicio · nombre» / «Final · nombre» al pasar el cursor).
 - **Lista** con casillas para mostrar u ocultar, «Todas», «Ninguna» y «N de M visibles». Las rutas ocultas se recuerdan en el dispositivo.
 - **Ficha** al tocar una ruta (en el mapa o en la lista): fecha, longitud, desnivel, tiempo total, en movimiento y altitud, con × (o Escape) para cerrar.
 - **Perfil de altitud**: al recorrerlo con el dedo o el ratón muestra km y altitud y mueve un punto sobre la ruta en el mapa. Con teclado, flechas izquierda y derecha.
-- **«Ir al inicio»** e **«Ir al final»** con Google Maps, Waze, Apple Maps u otra app de Android (`geo:`), y **«Solo esta»**. «Ir al inicio» lleva al aparcamiento si la ruta lo tiene.
+- **«Ir al inicio»** e **«Ir al final»** con Google Maps, Waze, Apple Maps u otra app de Android (`geo:`). «Ir al inicio» lleva al aparcamiento si la ruta lo tiene.
 - **De dónde sale y adónde llega** cada ruta («Sale de Fuente Dé · llega al Hotel del Oso»), con el pueblo más cercano. En las lineales, la distancia en línea recta entre inicio y final.
 - **«Cómo se hace»** en la ficha: aparcamiento, cómo se sube, dónde se acaba, cómo se vuelve y notas. Solo sale si la ruta tiene esos datos.
 - **Capas de montaña** de OpenStreetMap: pueblos, refugios y cabañas, fuentes, aparcamientos, miradores, teleféricos y cumbres. Se encienden y apagan en el panel, en **«Qué ver en el mapa»** y se recuerda la elección. Algunas solo salen al acercar el mapa.
@@ -124,7 +124,6 @@ Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca 
 
 ## Pendiente
 
-- **Pedido el 6 dic 2026:** perfil de altitud en el móvil con el punto moviéndose por el mapa; quitar «Solo esta»; con una ruta iniciada, ocultar las demás.
 - **Probar en un móvil de verdad**, en la montaña: GPS, pantalla encendida y mapa sin conexión. Las pruebas automáticas simulan el GPS y la falta de red.
 - **Alternativa para estudiar:** un archivo PMTiles de la zona alojado con la app, en lugar de descargar teselas.
 

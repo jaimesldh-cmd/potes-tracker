@@ -25,11 +25,10 @@ describe('Estado', () => {
     expect([...otra.visibles]).toEqual(['b', 'c']);
   });
 
-  it('Todas, Ninguna y Solo esta', () => {
+  it('Todas y Ninguna', () => {
     const e = new Estado();
     e.cargar([ruta('a'), ruta('b'), ruta('c')]);
-    e.soloEsta('b');
-    expect([...e.visibles]).toEqual(['b']);
+    e.ocultarTodas();
     e.mostrarTodas();
     expect(e.visibles.size).toBe(3);
     e.seleccionar('a');

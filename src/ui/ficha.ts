@@ -14,8 +14,9 @@ import { Perfil, type MarcaPerfil } from './perfil';
  * - datos: fecha, longitud, desnivel, tiempos, altitud y, en las lineales, la
  *   distancia en línea recta entre inicio y final;
  * - «Cómo se hace» (logística), si hay datos;
- * - perfil de altitud con las fuentes y refugios marcados;
- * - «Ir al inicio» / «Ir al final» con las apps de navegación y «Solo esta»;
+ * - perfil de altitud con las fuentes y refugios marcados (en el móvil, también sobre
+ *   el mapa: «Ver el perfil sobre el mapa»);
+ * - «Ir al inicio» / «Ir al final» con las apps de navegación;
  * - «En esta ruta»: fuentes y refugios a menos de 150 m, con el km.
  */
 
@@ -30,6 +31,8 @@ export interface DependenciasFicha {
   rutaIniciada: () => string | null;
   iniciarRuta: (id: string) => void;
   terminarRuta: () => void;
+  /** Móvil: deja solo el perfil sobre el mapa para recorrerlo con el dedo. */
+  verPerfilEnMapa: (ruta: Ruta, marcas: MarcaPerfil[]) => void;
 }
 
 const COLOR_CAPA: Record<SitioEnRuta['capa'], string> = { agua: '#1c7ed6', refugios: '#7a3e1d' };
@@ -60,6 +63,10 @@ export class Ficha {
         <dl class="ficha__logistica"></dl>
       </section>
       <div class="ficha__perfil" aria-label="Perfil de altitud"></div>
+      <button type="button" class="boton ficha__perfil-mapa" data-accion="perfil-mapa">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 18l5-7 4 4 4-6 5 9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        Ver el perfil sobre el mapa
+      </button>
       <div class="ficha__acciones">
         <details class="ir-a" data-destino="inicio">
           <summary class="boton">Ir al inicio</summary>
@@ -71,7 +78,6 @@ export class Ficha {
           <p class="ir-a__destino"></p>
           <ul class="ir-a__opciones"></ul>
         </details>
-        <button type="button" class="boton" data-accion="solo-esta">Solo esta</button>
       </div>
       <section class="ficha__bloque" data-bloque="en-ruta" hidden>
         <h3 class="ficha__subtitulo">En esta ruta</h3>
@@ -81,8 +87,9 @@ export class Ficha {
 
     this.perfil = new Perfil(contenedor.querySelector('.ficha__perfil')!, dep.alMoverCursor);
     contenedor.querySelector('.ficha__cerrar')!.addEventListener('click', () => this.estado.seleccionar(null));
-    contenedor.querySelector('[data-accion="solo-esta"]')!.addEventListener('click', () => {
-      if (this.mostrada) this.estado.soloEsta(this.mostrada);
+    contenedor.querySelector('[data-accion="perfil-mapa"]')!.addEventListener('click', () => {
+      const ruta = this.estado.ruta(this.mostrada);
+      if (ruta) dep.verPerfilEnMapa(ruta, this.marcasPerfil(ruta));
     });
     contenedor.querySelector('[data-accion="iniciar"]')!.addEventListener('click', () => {
       if (!this.mostrada) return;
@@ -103,7 +110,6 @@ export class Ficha {
 
   /** Pinta la ruta si ha cambiado. Devuelve true si es una ruta nueva. */
   mostrar(ruta: Ruta): boolean {
-    this.actualizarSoloEsta(ruta);
     if (this.mostrada === ruta.id) return false;
     this.mostrada = ruta.id;
     this.refrescarIniciar();
@@ -238,10 +244,6 @@ export class Ficha {
     }));
   }
 
-  private actualizarSoloEsta(ruta: Ruta): void {
-    const boton = this.contenedor.querySelector<HTMLButtonElement>('[data-accion="solo-esta"]')!;
-    boton.disabled = this.estado.visibles.size === 1 && this.estado.esVisible(ruta.id);
-  }
 }
 
 /** Lineal si así se ha marcado o, si no se sabe, si acaba a más de 500 m de donde empieza. */

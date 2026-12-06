@@ -30,6 +30,8 @@ export class CapaRutas {
   private hecho: L.Polyline | null = null;
   /** Ruta destacada sin abrir su ficha (la tarjeta del carrusel que se está viendo). */
   private resaltada: string | null = null;
+  /** Con una ruta iniciada solo se ve esa; las demás desaparecen del mapa. */
+  private unica: string | null = null;
 
   constructor(
     private readonly mapa: L.Map,
@@ -97,6 +99,13 @@ export class CapaRutas {
     this.hecho.bringToFront();
   }
 
+  /** Deja en el mapa solo esta ruta (null: vuelven las elegidas en la lista). */
+  soloRuta(id: string | null): void {
+    if (this.unica === id) return;
+    this.unica = id;
+    this.pintar();
+  }
+
   resaltar(id: string | null): void {
     if (this.resaltada === id) return;
     this.resaltada = id;
@@ -108,7 +117,7 @@ export class CapaRutas {
 
     for (const ruta of this.estado.rutas) {
       const c = this.capas.get(ruta.id) ?? this.crear(ruta);
-      const visible = this.estado.esVisible(ruta.id);
+      const visible = this.unica ? this.unica === ruta.id : this.estado.esVisible(ruta.id);
       if (visible && !this.mapa.hasLayer(c.grupo)) c.grupo.addTo(this.mapa);
       if (!visible && this.mapa.hasLayer(c.grupo)) c.grupo.remove();
 

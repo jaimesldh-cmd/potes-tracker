@@ -107,6 +107,7 @@ export class RutaIniciada {
     const { estado, posicion, gps } = this.dep;
     if (!estado.esVisible(id)) estado.fijarVisible(id, true);
     estado.seleccionar(id);
+    this.dep.capaRutas.soloRuta(id);
     posicion.bloqueado = true;
     posicion.seguir();
     this.quitarGps = gps.alCambiar(() => this.calcular());
@@ -161,6 +162,7 @@ export class RutaIniciada {
     this.dep.posicion.bloqueado = false;
     this.dep.gps.parar();
     this.dep.capaRutas.marcarHecho(null);
+    this.dep.capaRutas.soloRuta(null);
     this.haciaInicio.remove();
     void this.bloqueoPantalla?.release().catch(() => undefined);
     this.bloqueoPantalla = null;

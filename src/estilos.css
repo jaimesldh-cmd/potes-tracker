@@ -1524,3 +1524,91 @@ body::before {
   font-size: 0.8rem;
   color: var(--texto-suave, #6b6f6c);
 }
+
+/* ---------- Móvil: perfil de altitud sobre el mapa ---------- */
+
+.ficha__perfil-mapa {
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.perfil-mapa {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+  border-radius: 18px 18px 0 0;
+  background: var(--fondo-panel);
+  box-shadow: 0 -4px 18px rgb(0 0 0 / 0.25);
+}
+
+.perfil-mapa__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.perfil-mapa__color {
+  flex: none;
+  width: 6px;
+  align-self: stretch;
+  border-radius: 3px;
+}
+
+.perfil-mapa__titulo {
+  flex: 1;
+  min-width: 0;
+}
+
+.perfil-mapa__nombre {
+  margin: 0;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.perfil-mapa__ayuda {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.perfil-mapa__cerrar {
+  flex: none;
+  width: var(--tactil);
+  height: var(--tactil);
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.07);
+  color: var(--texto);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.perfil-mapa__grafica {
+  width: 100%;
+  min-height: 150px;
+}
+
+/* Que el dedo mueva el cursor y no el mapa ni la página. */
+.perfil-mapa .perfil__zona {
+  touch-action: none;
+}
+
+.con-perfil-mapa .carrusel {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  /* En el ordenador el mapa se ve al lado: no hace falta. */
+  .ficha__perfil-mapa,
+  .perfil-mapa {
+    display: none !important;
+  }
+}
