@@ -138,7 +138,9 @@ Las fotos son privadas del grupo: hace falta una cuenta y el código del grupo. 
 
 **Que no se pause:** la tarea `.github/workflows/despertador.yml` llama a Supabase cada 3 días.
 
-**Administrar:** en el menú, «Mi cuenta y fotos» → «Administrar el grupo»: espacio usado, borrar fotos de alguien, quitar a alguien y cambiar el código.
+**Administrar:** en el menú, «Mi cuenta y fotos» → «Administrar el grupo»: espacio usado, borrar fotos de alguien, quitar a alguien y cambiar el código. Al cambiar el código, todos menos el administrador se quedan fuera hasta que pongan el nuevo (sus fotos se quedan).
+
+**Al cambiar `supabase/esquema.sql`:** volver a pegarlo entero en el editor SQL y pulsar «Run» (se puede ejecutar las veces que haga falta).
 
 **Si se llena:** pagar Supabase Pro o mover los archivos a otro almacén. Las fotos son JPEG normales; no hay que rehacer nada.
 

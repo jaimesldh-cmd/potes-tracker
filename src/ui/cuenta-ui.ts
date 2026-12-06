@@ -29,9 +29,13 @@ export function construirCuenta(contenedor: HTMLElement, cuenta: Cuenta, alCambi
       }
       case 'sin-codigo':
         contenedor.append(
-          parrafo('Falta el código del grupo. Pídeselo a quien lleva la app.'),
+          parrafo(
+            cuenta.codigoCambiado
+              ? 'El código del grupo ha cambiado. Pide el nuevo a quien lleva la app y ponlo aquí.'
+              : 'Falta el código del grupo. Pídeselo a quien lleva la app.',
+          ),
           formulario(
-            [campo('nombre', 'Tu nombre', 'text', 'name'), campo('codigo', 'Código del grupo', 'text', 'off')],
+            [campo('nombre', 'Tu nombre', 'text', 'name', cuenta.nombre ?? ''), campo('codigo', 'Código del grupo', 'text', 'off')],
             'Unirme al grupo',
             (v) => cuenta.unirse(v.codigo, v.nombre),
           ),
@@ -119,7 +123,7 @@ function formulario(
   return f;
 }
 
-function campo(nombre: string, etiqueta: string, tipo: string, autocompletar: string): HTMLElement {
+function campo(nombre: string, etiqueta: string, tipo: string, autocompletar: string, valor = ''): HTMLElement {
   const label = document.createElement('label');
   label.className = 'cuenta__campo';
   const span = document.createElement('span');
@@ -128,6 +132,7 @@ function campo(nombre: string, etiqueta: string, tipo: string, autocompletar: st
   input.name = nombre;
   input.type = tipo;
   input.setAttribute('autocomplete', autocompletar);
+  input.value = valor;
   if (tipo === 'email') input.inputMode = 'email';
   if (nombre === 'codigo') input.autocapitalize = 'off';
   label.append(span, input);

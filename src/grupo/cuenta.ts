@@ -22,6 +22,8 @@ export class Cuenta {
   nombre: string | null = null;
   /** El administrador del grupo (el dueño de la app). */
   admin = false;
+  /** Estaba en el grupo, pero el código ha cambiado o le han quitado: tiene que poner el nuevo. */
+  codigoCambiado = false;
   private oyentes: (() => void)[] = [];
 
   alCambiar(fn: () => void): void {
@@ -60,10 +62,28 @@ export class Cuenta {
 
   private async comprobarMiembro(id: string): Promise<void> {
     const sb = await supabase();
-    const { data, error } = await sb.from('miembros').select('nombre, admin').eq('id', id).maybeSingle();
+    const { data, error } = await sb.from('miembros').select('nombre, admin, dentro').eq('id', id).maybeSingle();
     if (error) throw error;
-    if (data) this.fijar('dentro', id, data.nombre as string, data.admin as boolean);
-    else this.fijar('sin-codigo', id, null, false);
+    // Fuera del grupo, la regla de la tabla no deja ver ninguna fila: no se puede saber
+    // si es nuevo o si se ha cambiado el código; se recuerda si antes estaba dentro.
+    const estabaDentro = this.estado === 'dentro' || leerMiembro()?.id === id;
+    if (data && (data.dentro || data.admin)) {
+      this.codigoCambiado = false;
+      this.fijar('dentro', id, data.nombre as string, data.admin as boolean);
+    } else {
+      this.codigoCambiado = estabaDentro;
+      this.fijar('sin-codigo', id, (data?.nombre as string | undefined) ?? this.nombre, false);
+    }
+  }
+
+  /** Al volver a la app: ¿sigue en el grupo? (el administrador puede haber cambiado el código). */
+  async recomprobar(): Promise<void> {
+    if (this.estado !== 'dentro' || !this.id || !navigator.onLine) return;
+    try {
+      await this.comprobarMiembro(this.id);
+    } catch {
+      // sin conexión: se queda como estaba
+    }
   }
 
   async entrar(correo: string, contrasena: string): Promise<void> {

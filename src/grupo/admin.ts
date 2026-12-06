@@ -7,16 +7,18 @@ export interface Miembro {
   id: string;
   nombre: string;
   admin: boolean;
+  /** false: el código ha cambiado o le han quitado; sus fotos siguen. */
+  dentro: boolean;
   fotos: number;
 }
 
-/** Espacio gratis de Supabase para archivos. */
+/** Espacio gratis de Supabase para archivos: 1 GB (= 1.024 MB). */
 export const ESPACIO_GRATIS_BYTES = 1024 ** 3;
 
 export async function listarMiembros(): Promise<Miembro[]> {
   const sb = await supabase();
   const [m, f] = await Promise.all([
-    sb.from('miembros').select('id, nombre, admin').order('nombre'),
+    sb.from('miembros').select('id, nombre, admin, dentro').order('nombre'),
     sb.from('fotos').select('autor'),
   ]);
   if (m.error) throw new Error(traducir(m.error.message));
@@ -27,6 +29,7 @@ export async function listarMiembros(): Promise<Miembro[]> {
     id: x.id as string,
     nombre: x.nombre as string,
     admin: x.admin as boolean,
+    dentro: (x.dentro as boolean) || (x.admin as boolean),
     fotos: cuenta.get(x.id as string) ?? 0,
   }));
 }

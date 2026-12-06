@@ -135,6 +135,8 @@ const fotosRuta = new FotosRuta(panel.ficha.querySelector('[data-bloque="fotos"]
 });
 construirCuenta(panel.seccionCuenta, cuenta, () => void fotosRuta.cargar());
 void cuenta.iniciar();
+// Si el administrador cambia el código, al volver a la app se pide el nuevo.
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void cuenta.recomprobar());
 rutaIniciada.alCambiar(() => {
   ficha.refrescarIniciar();
   if (!rutaIniciada.id) {

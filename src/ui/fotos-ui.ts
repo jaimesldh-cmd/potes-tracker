@@ -104,8 +104,15 @@ export class FotosRuta {
     c.append(titulo);
 
     if (estado !== 'dentro') {
-      const p = nota('Las fotos del grupo son privadas. Entra con tu cuenta para verlas y subir las tuyas.');
-      const b = boton('Entrar', () => this.dep.abrirCuenta());
+      const sinCodigo = estado === 'sin-codigo';
+      const p = nota(
+        sinCodigo
+          ? this.dep.cuenta.codigoCambiado
+            ? 'El código del grupo ha cambiado. Pon el nuevo para volver a ver las fotos.'
+            : 'Falta el código del grupo para ver las fotos.'
+          : 'Las fotos del grupo son privadas. Entra con tu cuenta para verlas y subir las tuyas.',
+      );
+      const b = boton(sinCodigo ? 'Poner el código' : 'Entrar', () => this.dep.abrirCuenta());
       c.append(p, b);
       return;
     }

@@ -11,6 +11,9 @@ create table if not exists public.miembros (
 );
 -- El administrador (el dueño de la app): borra fotos de cualquiera, quita gente y cambia el código.
 alter table public.miembros add column if not exists admin boolean not null default false;
+-- ¿Está dentro del grupo? Al cambiar el código o al quitarle, pasa a false (la fila y sus
+-- fotos se quedan) y tiene que volver a poner el código. El administrador siempre está dentro.
+alter table public.miembros add column if not exists dentro boolean not null default true;
 
 -- Código del grupo: tabla sin ninguna regla de acceso, así nadie la puede leer desde la app.
 create table if not exists public.codigo_grupo (
@@ -28,7 +31,7 @@ stable
 security definer
 set search_path = public
 as $$
-  select exists (select 1 from public.miembros where id = auth.uid());
+  select exists (select 1 from public.miembros where id = auth.uid() and (dentro or admin));
 $$;
 
 -- ¿Quien pregunta es el administrador?
@@ -58,12 +61,13 @@ begin
   end if;
   insert into public.miembros (id, nombre)
   values (auth.uid(), trim(unirse_al_grupo.nombre))
-  on conflict (id) do update set nombre = excluded.nombre;  -- «admin» no se toca aquí
+  on conflict (id) do update set nombre = excluded.nombre, dentro = true;  -- «admin» no se toca aquí
   return true;
 end;
 $$;
 
--- Administrador: cambiar el código del grupo (quien entre después necesitará el nuevo).
+-- Administrador: cambiar el código del grupo. Todos menos el administrador se quedan fuera
+-- y tienen que poner el código nuevo para volver (sus fotos se quedan).
 create or replace function public.cambiar_codigo(nuevo text)
 returns boolean
 language plpgsql
@@ -76,11 +80,13 @@ begin
   end if;
   delete from public.codigo_grupo where true;
   insert into public.codigo_grupo (codigo) values (trim(nuevo));
+  update public.miembros set dentro = false where not admin;
   return true;
 end;
 $$;
 
 -- Administrador: quitar a alguien del grupo (deja de ver y subir fotos; sus fotos se quedan).
+-- Puede volver con el código; para que no vuelva, cambiar también el código.
 create or replace function public.quitar_miembro(quien uuid)
 returns boolean
 language plpgsql
@@ -91,7 +97,7 @@ begin
   if not public.es_admin() or quien = auth.uid() then
     return false;
   end if;
-  delete from public.miembros where id = quien and not admin;
+  update public.miembros set dentro = false where id = quien and not admin;
   return found;
 end;
 $$;

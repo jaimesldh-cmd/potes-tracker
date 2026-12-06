@@ -35,6 +35,12 @@ interface FotoGuardada {
 async function supabaseDeMentira(page: Page) {
   const fotos: FotoGuardada[] = [];
   const subidos: string[] = [];
+  const rpc: { nombre: string; cuerpo: unknown }[] = [];
+  const OTRO = '22222222-2222-2222-2222-222222222222';
+  const gente = [
+    { id: YO, nombre: 'Jaime', admin: true, dentro: true },
+    { id: OTRO, nombre: 'Ana', admin: false, dentro: true },
+  ];
   const json = (r: Route, cuerpo: unknown, status = 200) =>
     r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(cuerpo) });
 
@@ -58,9 +64,10 @@ async function supabaseDeMentira(page: Page) {
       });
     }
     if (camino === '/rest/v1/miembros') {
-      const fila = { nombre: 'Jaime', admin: true };
       const objeto = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
-      return json(r, objeto ? fila : [fila]);
+      const id = url.searchParams.get('id')?.replace('eq.', '');
+      const filas = id ? gente.filter((g) => g.id === id) : gente;
+      return json(r, objeto ? filas[0] : filas);
     }
     if (camino === '/rest/v1/fotos' && req.method() === 'GET') {
       const ruta = url.searchParams.get('ruta')?.replace('eq.', '');
@@ -82,10 +89,15 @@ async function supabaseDeMentira(page: Page) {
       subidos.push(camino);
       return json(r, { Key: camino, Id: 'x' });
     }
+    if (camino === '/rest/v1/rpc/cambiar_codigo' || camino === '/rest/v1/rpc/quitar_miembro') {
+      rpc.push({ nombre: camino.split('/').pop()!, cuerpo: JSON.parse(req.postData() ?? '{}') });
+      for (const g of gente) if (!g.admin && (camino.endsWith('cambiar_codigo') || g.id === OTRO)) g.dentro = false;
+      return json(r, true);
+    }
     if (camino.startsWith('/rest/v1/rpc/espacio_fotos')) return json(r, [{ fotos: fotos.length, bytes: 1234567 }]);
     return json(r, []);
   });
-  return { fotos, subidos };
+  return { fotos, subidos, rpc };
 }
 
 async function abrirFicha(page: Page, info: TestInfo) {
@@ -112,7 +124,7 @@ test('sin cuenta, la ficha invita a entrar; con cuenta se sube una foto puesta a
 
   // Administrador: su panel con el espacio usado.
   await cuenta.getByText('Administrar el grupo').click();
-  await expect(cuenta.locator('.admin__espacio')).toContainText('0 fotos');
+  await expect(cuenta.locator('.admin__espacio')).toContainText('0 fotos · 1,2 MB de 1 GB gratis');
   await cuenta.locator('.admin__codigo').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `tests/capturas/${info.project.name}-admin.png` });
 
@@ -161,4 +173,27 @@ test('sin Supabase configurado, no sale nada de fotos', async ({ page }, info) =
   await page.goto('./');
   await abrirFicha(page, info);
   await expect(page.locator('[data-bloque="fotos"]')).toBeHidden();
+});
+
+test('el administrador cambia el código y todos menos él se quedan fuera', async ({ page }, info) => {
+  const sb = await supabaseDeMentira(page);
+  await page.goto('./');
+  await abrirFicha(page, info);
+  await page.locator('[data-bloque="fotos"]').getByRole('button', { name: 'Entrar' }).click();
+  const cuenta = page.locator('[data-seccion="cuenta"]');
+  await cuenta.getByLabel('Correo').fill('jaime@prueba.es');
+  await cuenta.getByLabel('Contraseña').fill('secreto123');
+  await cuenta.locator('form').getByRole('button', { name: 'Entrar', exact: true }).click();
+  await cuenta.getByText('Administrar el grupo').click();
+  const ana = cuenta.locator('.admin__miembro', { hasText: 'Ana' });
+  await expect(ana.getByRole('button', { name: 'Quitar del grupo' })).toBeVisible();
+
+  page.once('dialog', (d) => d.accept());
+  await cuenta.getByLabel('Código nuevo').fill('nuevo2027');
+  await cuenta.getByRole('button', { name: 'Cambiar el código' }).click();
+  await expect(cuenta).toContainText('Código cambiado');
+  expect(sb.rpc).toEqual([{ nombre: 'cambiar_codigo', cuerpo: { nuevo: 'nuevo2027' } }]);
+  // Ana se queda fuera (sus fotos siguen) y ya no hace falta «Quitar».
+  await expect(ana).toContainText('fuera: falta el código nuevo');
+  await expect(ana.getByRole('button', { name: 'Quitar del grupo' })).toHaveCount(0);
 });
