@@ -20,3 +20,12 @@ export const CAJA_ZONA = {
 
 export const ZOOM_INICIAL = 12;
 export const ZOOM_MAXIMO = 19;
+
+/**
+ * Supabase (cuentas del grupo y fotos privadas, CLAUDE.md 6.7). La URL y la clave
+ * pública van aquí a propósito: son públicas por diseño; lo que protege las fotos son
+ * las reglas de `supabase/esquema.sql`. La clave secreta (service_role) NUNCA va aquí.
+ * Vacías: la parte del grupo sale como «aún no está lista».
+ */
+export const SUPABASE_URL = '';
+export const SUPABASE_CLAVE = '';

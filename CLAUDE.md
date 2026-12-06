@@ -259,6 +259,8 @@ Petición expresa del usuario (5 dic 2026): poder **añadir fotos a cada ruta y 
     - se sitúa en la ruta por GPS; si no hay GPS, por la hora frente al GPX (solo vale si es del mismo día del GPX) o a mano tocando el perfil;
     - se achica (~1600 px y una miniatura de ~400 px) y se sube.
   - **Ojo, iPhone:** Safari puede quitar la ubicación de las fotos al subirlas desde la web, así que el modo «a mano» es imprescindible. Idea para luego: con la ruta iniciada, guardar en el móvil el recorrido con horas para situar por hora las fotos de ese día.
+- **Pedido el 6 dic 2026, que no se pause:** «es una cosa que usamos una vez al año», no puede bloquearse tras una semana sin uso. El plan gratis de Supabase pausa a los 7 días sin actividad y se puede restaurar 90 días. Hace falta un «despertador» o un servicio que no se pause. Idea del usuario: que al hacer la ruta salgan las pocas fotos (unas 4) que ha subido cada uno.
+- **Pedido el 6 dic 2026, administrador:** la cuenta del usuario manda sobre las demás: borrar fotos de cualquiera (p. ej. si alguien sube 200), quitar gente del grupo y meter gente (cambiar el código). «Para que haya algo de control.»
 - **Privacidad:** el repositorio y la web son **públicos**. Fotos con caras de los amigos en un repo público es una decisión del grupo: preguntar antes. Alternativas: repo privado aparte para las fotos, o la opción B con acceso solo para el grupo.
 - **Durar décadas:** los originales no viven solo en la app. La app guarda copias para verlas; los originales, en un sitio del grupo (disco, nube). Formato de datos sencillo y documentado (JSON con `ruta`, `km`, `lat`, `lon`, `fecha`, `autor`, `archivo`) para que se pueda migrar o exportar dentro de 30 años, aunque la app ya no exista.
 
