@@ -14,7 +14,6 @@ import { Ficha } from './ui/ficha';
 import { ListaRutas, pintarErrorRutas } from './ui/lista-rutas';
 import { construirVerEnMapa } from './ui/ver-en-mapa';
 import { construirTipoMapa } from './ui/tipo-mapa';
-import { ajustarAltoPantalla } from './ui/pantalla';
 import { Carrusel } from './ui/carrusel';
 import { construirSinConexion } from './ui/sin-conexion';
 import { registerSW } from 'virtual:pwa-register';
@@ -24,7 +23,6 @@ import { Gps } from './seguimiento/gps';
 import { RutaIniciada } from './seguimiento/ruta-iniciada';
 import { RITMO_POR_DEFECTO, calcularRitmo, type Ritmo } from './seguimiento/ritmo';
 
-ajustarAltoPantalla();
 const mapas = crearMapa(document.getElementById('mapa')!);
 const { mapa, capas: capasBase } = mapas;
 const capasMontana = new CapasMontana(mapa);

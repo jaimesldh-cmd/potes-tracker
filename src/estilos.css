@@ -45,24 +45,18 @@ body {
 }
 
 /*
- * iOS 26 tiene fallos con la app instalada y a veces deja una franja sin pintar abajo
- * (WebKit 301994, 301108). Con la app instalada, el mapa toma el alto real de la
- * pantalla (pantalla.ts); por si aun así queda algo, el fondo es del verde de la app.
+ * iPhone con la app instalada (iOS 26): el sistema pinta por su cuenta una franja abajo
+ * (del alto de la barra de estado) que ninguna web puede ocupar, del color del fondo de
+ * la página (WebKit 301994, 301108). Y arriba difumina lo que pasa bajo la hora.
+ * Para que quede bien: fondo verde oscuro, una franja lisa verde bajo la hora y el mapa
+ * fundiéndose en ese verde arriba y abajo, como si fuera a propósito.
  */
 html,
 body {
   background: var(--verde-oscuro);
 }
 
-.app-ios #mapa {
-  bottom: auto;
-  height: max(100%, var(--alto-pantalla, 100%));
-}
-
-/*
- * Debajo de la hora y la batería, una franja lisa del verde de la app: iOS 26 difumina
- * lo que pase por ahí y el mapa se veía borroso.
- */
+/* Bajo la hora y la batería, verde liso (por encima de todo). */
 body::before {
   content: '';
   position: fixed;
@@ -75,12 +69,38 @@ body::before {
   pointer-events: none;
 }
 
+/*
+ * El mapa (solo las teselas: por debajo de las rutas y de los botones) se funde en
+ * verde arriba y, en el móvil, abajo detrás de las tarjetas.
+ */
+#mapa::before,
+#mapa::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 350;
+  pointer-events: none;
+}
+
+#mapa::before {
+  top: 0;
+  height: calc(env(safe-area-inset-top) + 24px);
+  background: linear-gradient(to bottom, var(--verde-oscuro) env(safe-area-inset-top), rgb(31 61 43 / 0));
+}
+
+#mapa::after {
+  bottom: 0;
+  height: calc(var(--alto-carrusel, 0px) * 0.7 + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgb(31 61 43 / 0), var(--verde-oscuro));
+}
+
 /* En el móvil sobran el + y −: se acerca con los dedos. */
 .leaflet-control-zoom {
   display: none;
 }
 
-/* Créditos de los mapas: abajo a la derecha, unos segundos y desaparecen. */
+/* Créditos de los mapas: unos segundos y desaparecen. */
 #mapa .leaflet-bottom {
   bottom: env(safe-area-inset-bottom);
 }
@@ -359,6 +379,10 @@ body::before {
     inset: 0 0 0 var(--ancho-panel-pc);
   }
 
+  #mapa::after {
+    display: none;
+  }
+
   #mapa .leaflet-bottom {
     bottom: 0;
   }
@@ -436,10 +460,21 @@ body::before {
     visibility 0s linear 0.6s;
 }
 
-/* Con las tarjetas abajo, los créditos salen por encima de ellas. */
+/* En el móvil, abajo están las tarjetas: los créditos salen arriba, entre los botones. */
 @media (max-width: 899px) {
   #mapa .leaflet-bottom.leaflet-right {
-    bottom: calc(var(--alto-carrusel, 0px) + 4px);
+    top: calc(env(safe-area-inset-top) + 12px);
+    bottom: auto;
+    left: 70px;
+    right: 70px;
+    display: flex;
+    justify-content: center;
+  }
+
+  #mapa .leaflet-bottom.leaflet-right .leaflet-control-attribution.creditos {
+    float: none;
+    margin: 0;
+    text-align: center;
   }
 }
 

@@ -124,7 +124,7 @@ Datos © colaboradores de OpenStreetMap, licencia ODbL. Que una fuente aparezca 
 
 ## Pendiente
 
-- **iPhone (app instalada): franja verde abajo y mapa difuminado arriba.** El primer intento (151cab1) no lo arregló; seguir el 6 dic.
+- **Pedido el 6 dic 2026:** perfil de altitud en el móvil con el punto moviéndose por el mapa; quitar «Solo esta»; con una ruta iniciada, ocultar las demás.
 - **Probar en un móvil de verdad**, en la montaña: GPS, pantalla encendida y mapa sin conexión. Las pruebas automáticas simulan el GPS y la falta de red.
 - **Alternativa para estudiar:** un archivo PMTiles de la zona alojado con la app, en lugar de descargar teselas.
 
