@@ -37,6 +37,8 @@ async function supabaseDeMentira(page: Page) {
   const subidos: string[] = [];
   const rpc: { nombre: string; cuerpo: unknown }[] = [];
   const quitadas: string[] = [];
+  const sitios: Record<string, unknown>[] = [];
+  const estado = { sinRed: false };
   const OTRO = '22222222-2222-2222-2222-222222222222';
   const gente = [
     { id: YO, nombre: 'Jaime', admin: true, dentro: true },
@@ -50,6 +52,7 @@ async function supabaseDeMentira(page: Page) {
   }, SB);
 
   await page.route(`${SB}/**`, async (r) => {
+    if (estado.sinRed) return r.abort('internetdisconnected');
     const req = r.request();
     const url = new URL(req.url());
     const camino = url.pathname;
@@ -102,6 +105,20 @@ async function supabaseDeMentira(page: Page) {
         return r.fulfill({ status: 204, body: '' });
       }
     }
+    if (camino === '/rest/v1/sitios') {
+      if (req.method() === 'GET') return json(r, sitios);
+      if (req.method() === 'POST') {
+        const fila = JSON.parse(req.postData() ?? '{}') as Record<string, unknown>;
+        if (sitios.some((x) => x.id === fila.id)) return json(r, { code: '23505', message: 'duplicate' }, 409);
+        sitios.push({ ...fila, autor: YO });
+        return r.fulfill({ status: 201, body: '' });
+      }
+      if (req.method() === 'DELETE') {
+        const id = url.searchParams.get('id')?.replace('eq.', '');
+        sitios.splice(sitios.findIndex((x) => x.id === id), 1);
+        return r.fulfill({ status: 204, body: '' });
+      }
+    }
     if (camino === '/rest/v1/rpc/cambiar_codigo' || camino === '/rest/v1/rpc/quitar_miembro') {
       rpc.push({ nombre: camino.split('/').pop()!, cuerpo: JSON.parse(req.postData() ?? '{}') });
       for (const g of gente) if (!g.admin && (camino.endsWith('cambiar_codigo') || g.id === OTRO)) g.dentro = false;
@@ -110,7 +127,7 @@ async function supabaseDeMentira(page: Page) {
     if (camino.startsWith('/rest/v1/rpc/espacio_fotos')) return json(r, [{ fotos: fotos.length, bytes: 1234567 }]);
     return json(r, []);
   });
-  return { fotos, subidos, rpc, quitadas };
+  return { fotos, subidos, rpc, quitadas, sitios, estado };
 }
 
 async function abrirFicha(page: Page, info: TestInfo) {
@@ -273,4 +290,106 @@ test('el administrador arrastra una ruta para quitarla y la recupera', async ({ 
   await quitada.getByRole('button', { name: 'Recuperar' }).click();
   await expect(page.locator('.lista-rutas__fila')).toHaveCount(2);
   expect(sb.quitadas).toEqual([]);
+});
+
+/** Abre un apartado del menú (en el móvil, abre antes el menú). */
+async function abrirApartado(page: Page, info: TestInfo, titulo: string) {
+  if (info.project.name === 'movil' && !(await page.locator('#panel').evaluate((e) => e.classList.contains('panel--abierto')))) {
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  }
+  const d = page.locator('details', { has: page.locator('summary', { hasText: titulo }) });
+  if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator('summary').click();
+  return d;
+}
+
+/** Un punto del trazado de una ruta, en píxeles del mapa. */
+async function puntoDeRuta(page: Page, id: string) {
+  return page.evaluate((id) => {
+    const pt = window.potesTracker!;
+    const p = pt.estado.ruta(id)!.tramos[0][8];
+    pt.mapa.setView([p[0], p[1]], 16, { animate: false });
+    const c = pt.mapa.latLngToContainerPoint([p[0], p[1]]);
+    const caja = pt.mapa.getContainer().getBoundingClientRect();
+    return { x: caja.left + c.x + 25, y: caja.top + c.y + 25 };
+  }, id);
+}
+
+test('el grupo añade, renombra y quita cosas del mapa a mano, también sin cobertura', async ({ page, context }, info) => {
+  const sb = await supabaseDeMentira(page);
+  await page.goto('./');
+
+  // Sin cuenta: pide entrar.
+  let ver = await abrirApartado(page, info, 'Qué ver en el mapa');
+  await ver.getByRole('button', { name: '＋ Añadir algo al mapa' }).click();
+  await expect(page.locator('#avisos')).toContainText('entra en tu cuenta del grupo');
+  await expect(page.locator('[data-seccion="cuenta"]').getByLabel('Correo')).toBeVisible();
+  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Volver al mapa' }).click();
+
+  await entrarComoAdmin(page, info);
+  if (await page.getByRole('button', { name: 'Cerrar la ficha' }).isVisible()) {
+    await page.getByRole('button', { name: 'Cerrar la ficha' }).click();
+  }
+  const fuentesAntes = await page.evaluate(() => window.potesTracker!.estado.ruta('hacia-potes')!.enRuta.filter((s) => s.capa === 'agua').length);
+
+  // Añadir una fuente junto a Congarna → Potes, tocando el mapa.
+  ver = await abrirApartado(page, info, 'Qué ver en el mapa');
+  await ver.getByRole('button', { name: '＋ Añadir algo al mapa' }).click();
+  await expect(page.getByText('Toca el mapa donde está')).toBeVisible();
+  const p = await puntoDeRuta(page, 'hacia-potes');
+  await page.mouse.click(p.x, p.y);
+  const dialogo = page.getByRole('dialog', { name: 'Añadir al mapa' });
+  await dialogo.getByText('Fuentes y agua').click();
+  await dialogo.getByLabel('Nombre (si lo tiene)').fill('Fuente de la Prueba');
+  await page.screenshot({ path: `tests/capturas/${info.project.name}-anadir-sitio.png` });
+  await dialogo.getByRole('button', { name: 'Añadir' }).click();
+  await expect(page.locator('#avisos')).toContainText('Ya lo ve todo el grupo');
+  expect(sb.sitios).toHaveLength(1);
+  expect(sb.sitios[0]).toMatchObject({ capa: 'agua', accion: 'anadido', nombre: 'Fuente de la Prueba', autor_nombre: 'Jaime' });
+  const marcador = page.locator('.leaflet-marker-icon[title="Fuente de la Prueba"]');
+  await expect(marcador).toBeAttached();
+  // Cuenta como fuente de la ruta.
+  await expect
+    .poll(() => page.evaluate(() => window.potesTracker!.estado.ruta('hacia-potes')!.enRuta.filter((s) => s.capa === 'agua').length))
+    .toBe(fuentesAntes + 1);
+
+  // Cambiarle el nombre desde su popup.
+  await marcador.click({ force: true });
+  const popup = page.locator('.leaflet-popup');
+  await expect(popup).toContainText('Añadido a mano por Jaime');
+  await page.screenshot({ path: `tests/capturas/${info.project.name}-popup-sitio.png` });
+  page.once('dialog', (d) => d.accept('Fuente Renombrada'));
+  await popup.getByRole('button', { name: 'Cambiar nombre' }).click();
+  await expect(page.locator('.leaflet-marker-icon[title="Fuente Renombrada"]')).toBeAttached();
+  expect(sb.sitios[1]).toMatchObject({ accion: 'renombrado', nombre: 'Fuente Renombrada' });
+
+  // Sin cobertura: «ya no está» se guarda en el móvil y se sube al volver la señal.
+  await context.setOffline(true);
+  sb.estado.sinRed = true;
+  await page.locator('.leaflet-marker-icon[title="Fuente Renombrada"]').click({ force: true });
+  page.once('dialog', (d) => d.accept());
+  await page.locator('.leaflet-popup').getByRole('button', { name: 'Ya no está' }).click();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('potes-tracker:sitios-pendientes') ?? '[]').length))
+    .toBe(1);
+  await expect(page.locator('.leaflet-marker-icon[title="Fuente Renombrada"]')).toHaveCount(0);
+  expect(sb.sitios).toHaveLength(2);
+  sb.estado.sinRed = false;
+  await context.setOffline(false);
+  await expect.poll(() => sb.sitios.length).toBe(3);
+  expect(sb.sitios[2]).toMatchObject({ accion: 'quitado' });
+
+  // Sigue así al volver a abrir la app.
+  await page.reload();
+  await expect(page.locator('.leaflet-marker-icon[title="Fuente Renombrada"]')).toHaveCount(0);
+
+  // El administrador lo deshace: la fuente vuelve.
+  const cuenta = page.locator('[data-seccion="cuenta"]');
+  await abrirApartado(page, info, 'Mi cuenta y fotos');
+  await cuenta.getByText('Administrar el grupo').click();
+  const cambios = cuenta.locator('.admin__cambios li');
+  await expect(cambios).toHaveCount(3);
+  await expect(cambios.first()).toContainText('Fuentes y agua · Quitado');
+  await cambios.first().getByRole('button', { name: 'Deshacer' }).click();
+  await expect(cambios).toHaveCount(2);
+  await expect(page.locator('.leaflet-marker-icon[title="Fuente Renombrada"]')).toBeAttached();
 });

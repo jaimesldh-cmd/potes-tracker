@@ -237,6 +237,43 @@ drop policy if exists "rutas quitadas: las recupera el administrador" on public.
 create policy "rutas quitadas: las recupera el administrador" on public.rutas_quitadas
   for delete to authenticated using (public.es_admin());
 
+-- ---------- Sitios a mano ----------
+-- Cualquier cosa del mapa (pueblos, refugios, fuentes, aparcamientos, miradores, teleféricos,
+-- cumbres) que alguien del grupo añade en plena ruta, marca como «ya no está» o a la que cambia
+-- el nombre (pedido el 12 dic 2026). Los de OpenStreetMap nunca se borran: se ocultan con una marca.
+-- El id lo pone el móvil (así, si se sube dos veces al volver la cobertura, no se repite).
+-- Lo ve cualquiera (son fuentes y refugios del monte); lo añade alguien del grupo; lo deshace
+-- quien lo puso o el administrador.
+create table if not exists public.sitios (
+  id uuid primary key,
+  capa text not null check (capa in ('pueblos', 'refugios', 'agua', 'aparcamientos', 'miradores', 'remontes', 'cumbres')),
+  accion text not null check (accion in ('anadido', 'quitado', 'renombrado')),
+  lat double precision not null,
+  lon double precision not null,
+  nombre text,
+  -- Si es «quitado» o «renombrado», el sitio que cambia (id de OpenStreetMap, p. ej. n123, o m-<id> si era de los añadidos a mano).
+  sitio text,
+  autor uuid not null default auth.uid(),
+  autor_nombre text,
+  cuando timestamptz not null default now()
+);
+
+alter table public.sitios enable row level security;
+grant select on public.sitios to anon, authenticated;
+grant insert, delete on public.sitios to authenticated;
+
+drop policy if exists "sitios: los ve todo el mundo" on public.sitios;
+create policy "sitios: los ve todo el mundo" on public.sitios
+  for select to anon, authenticated using (true);
+
+drop policy if exists "sitios: los añade el grupo" on public.sitios;
+create policy "sitios: los añade el grupo" on public.sitios
+  for insert to authenticated with check (public.es_miembro() and autor = auth.uid());
+
+drop policy if exists "sitios: los deshace quien los puso o el administrador" on public.sitios;
+create policy "sitios: los deshace quien los puso o el administrador" on public.sitios
+  for delete to authenticated using (autor = auth.uid() or public.es_admin());
+
 -- ---------- Despertador ----------
 -- El plan gratis se pausa tras 7 días sin actividad. Una tarea de GitHub llama a esta
 -- función cada pocos días (sin cuenta, con la clave pública): no devuelve nada privado.

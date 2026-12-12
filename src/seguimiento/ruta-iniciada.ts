@@ -40,6 +40,8 @@ export interface DependenciasSeguimiento {
   alIniciar: () => void;
   /** Vuelve a abrir la ficha de la ruta (al tocar su nombre en la tarjeta). */
   abrirFicha: () => void;
+  /** Botón «＋»: añadir al mapa algo que no sale (un refugio, una fuente…). */
+  anadirSitio: () => void;
   /** Botón «Perfil»: enseña u oculta el perfil de altitud sobre el mapa (móvil). */
   alternarPerfil: () => void;
 }
@@ -71,6 +73,7 @@ export class RutaIniciada {
         <span class="seguimiento__vivo" aria-hidden="true"></span>
         <button type="button" class="seguimiento__nombre" aria-label="Ver la ficha de la ruta"></button>
         <span class="seguimiento__simulacion" hidden>Simulación</span>
+        <button type="button" class="boton boton--pequeno seguimiento__anadir" aria-label="Añadir algo al mapa" title="Añadir algo al mapa (un refugio, una fuente…)">＋</button>
         <button type="button" class="boton boton--pequeno seguimiento__perfil" aria-pressed="false">Perfil</button>
         <button type="button" class="boton boton--pequeno seguimiento__terminar">Terminar</button>
       </div>
@@ -86,6 +89,7 @@ export class RutaIniciada {
     this.tarjeta.querySelector('.seguimiento__terminar')!.addEventListener('click', () => this.terminar());
     this.tarjeta.querySelector('.seguimiento__nombre')!.addEventListener('click', () => this.dep.abrirFicha());
     this.tarjeta.querySelector('.seguimiento__perfil')!.addEventListener('click', () => this.dep.alternarPerfil());
+    this.tarjeta.querySelector('.seguimiento__anadir')!.addEventListener('click', () => this.dep.anadirSitio());
     document.getElementById('app')!.append(this.tarjeta);
 
     document.addEventListener('visibilitychange', () => {

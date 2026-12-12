@@ -1,11 +1,29 @@
 import { borrarFotosDe, cambiarCodigo, ESPACIO_GRATIS_BYTES, espacio, listarMiembros, quitarMiembro } from '../grupo/admin';
 import type { Ruta } from '../store/tipos';
-import { numero } from './formato';
+import { CAPAS } from '../capas/tipos';
+import type { CambioSitio } from '../grupo/sitios-a-mano';
+import { fecha, numero } from './formato';
 
 /** Las rutas que ha quitado el administrador, para recuperarlas. */
 export interface RutasQuitadasAdmin {
   quitadas: () => Ruta[];
   recuperar: (id: string) => Promise<void>;
+  /** Lo que el grupo ha cambiado en el mapa a mano (CLAUDE.md 6.9). */
+  cambiosMapa: () => CambioSitio[];
+  deshacerCambio: (id: string) => Promise<void>;
+}
+
+const ACCIONES: Record<CambioSitio['accion'], string> = {
+  anadido: 'Añadido',
+  quitado: 'Quitado',
+  renombrado: 'Nombre cambiado a',
+};
+
+/** «Refugio añadido: Cabaña de Pido · Ana · 12 dic 2026». */
+function textoCambio(c: CambioSitio): string {
+  const tipo = CAPAS.find((x) => x.id === c.capa)?.nombre ?? c.capa;
+  const que = `${tipo} · ${ACCIONES[c.accion]}${c.nombre ? ` «${c.nombre}»` : ''}`;
+  return `${que} · ${c.autor_nombre ?? 'alguien'} · ${fecha(c.cuando)}${c.pendiente ? ' (sin subir)' : ''}`;
 }
 
 /**
@@ -26,6 +44,9 @@ export function construirAdmin(alCambiarFotos: () => void, rutas: RutasQuitadasA
       <h3 class="ficha__subtitulo">Rutas quitadas</h3>
       <p class="ficha__nota">Para quitar una ruta, en la lista de rutas arrástrala hacia la izquierda y pulsa «Quitar». Desaparece para todos; aquí se puede recuperar.</p>
       <ul class="admin__miembros admin__quitadas"></ul>
+      <h3 class="ficha__subtitulo">Cambios en el mapa</h3>
+      <p class="ficha__nota">Lo que el grupo ha añadido, quitado o renombrado a mano. «Deshacer» lo deja como estaba.</p>
+      <ul class="admin__miembros admin__cambios"></ul>
       <h3 class="ficha__subtitulo">Código del grupo</h3>
       <p class="ficha__nota">Si lo cambias, <strong>todos menos tú se quedan fuera</strong> y tienen que poner el código nuevo para volver (sus fotos se quedan). Sirve también para que no vuelva alguien a quien has quitado.</p>
       <form class="admin__codigo cuenta__formulario">
@@ -40,6 +61,36 @@ export function construirAdmin(alCambiarFotos: () => void, rutas: RutasQuitadasA
   const barra = q<HTMLElement>('.admin__barra span');
   const lista = q('.admin__miembros');
   const listaQuitadas = q('.admin__quitadas');
+  const listaCambios = q('.admin__cambios');
+  const pintarCambios = () => {
+    const cambios = [...rutas.cambiosMapa()].reverse();
+    if (!cambios.length) {
+      const li = document.createElement('li');
+      li.className = 'admin__miembro';
+      li.textContent = 'Ninguno.';
+      listaCambios.replaceChildren(li);
+      return;
+    }
+    listaCambios.replaceChildren(
+      ...cambios.map((c) => {
+        const li = document.createElement('li');
+        li.className = 'admin__miembro';
+        const texto = document.createElement('span');
+        texto.className = 'admin__nombre';
+        texto.textContent = textoCambio(c);
+        const acciones = document.createElement('div');
+        acciones.className = 'admin__acciones';
+        acciones.append(
+          boton('Deshacer', async () => {
+            await rutas.deshacerCambio(c.id);
+            pintarCambios();
+          }),
+        );
+        li.append(texto, acciones);
+        return li;
+      }),
+    );
+  };
   const pintarQuitadas = () => {
     const quitadas = rutas.quitadas();
     if (!quitadas.length) {
@@ -122,6 +173,7 @@ export function construirAdmin(alCambiarFotos: () => void, rutas: RutasQuitadasA
   caja.addEventListener('toggle', () => {
     if (caja.open) {
       pintarQuitadas();
+      pintarCambios();
       void cargar();
     }
   });

@@ -49,6 +49,13 @@ export function describir(capa: IdCapa, s: Sitio): Descripcion {
     if (t.opening_hours) lineas.push(`Horario: ${t.opening_hours}`);
   }
 
+  if (t.a_mano) {
+    // Añadido por alguien del grupo (CLAUDE.md 6.9).
+    lineas.push(t.a_mano);
+    return { titulo, lineas, enlaces: [] };
+  }
+  if (t.renombrado) lineas.push(t.renombrado);
+
   if (capa === 'agua') {
     if (t.drinking_water === 'yes') lineas.push('Potable según OpenStreetMap.');
     else if (t.drinking_water === 'no') lineas.push('No potable.');

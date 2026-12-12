@@ -91,6 +91,12 @@ export class Carrusel {
     return window.innerHeight - this.elemento.getBoundingClientRect().top;
   }
 
+  /** Vuelve a pintar las tarjetas (p. ej. han cambiado las fuentes junto a las rutas). */
+  rehacer(): void {
+    this.ids = '';
+    this.actualizar();
+  }
+
   private actualizar(): void {
     const visibles = this.estado.rutas.filter((r) => this.estado.esVisible(r.id));
     const ids = visibles.map((r) => r.id).join(',');

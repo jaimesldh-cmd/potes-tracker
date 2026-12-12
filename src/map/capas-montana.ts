@@ -1,6 +1,8 @@
 import L from 'leaflet';
 import { describir } from '../capas/descripcion';
 import { CAPAS, type ArchivoCapas, type IdCapa, type Sitio } from '../capas/tipos';
+import { idSitioAMano, type CambioSitio } from '../grupo/sitios-a-mano';
+import { fecha } from '../ui/formato';
 
 /**
  * Capas de montaña de OpenStreetMap: pueblos, refugios, agua, aparcamientos,
@@ -43,7 +45,12 @@ const SIMBOLOS: Record<Exclude<IdCapa, 'pueblos'>, { color: string; svg: string 
 export class CapasMontana {
   readonly grupos = new Map<IdCapa, L.LayerGroup>();
   private datos: ArchivoCapas | null = null;
+  /** Lo que viene de OpenStreetMap, sin los cambios a mano. */
+  private base: ArchivoCapas | null = null;
+  private cambios: CambioSitio[] = [];
   private oyentes: (() => void)[] = [];
+  /** Botones extra del popup de una fuente o refugio («Ya no está»). */
+  accionesPopup: (capa: IdCapa, sitio: Sitio) => HTMLElement | null = () => null;
 
   constructor(private readonly mapa: L.Map) {
     const pPueblos = mapa.createPane(PANEL_PUEBLOS);
@@ -91,13 +98,45 @@ export class CapasMontana {
 
   /** Carga los datos y rellena las capas. */
   cargar(datos: ArchivoCapas): void {
-    this.datos = datos;
-    for (const [id, grupo] of this.grupos) {
+    this.base = datos;
+    this.datos = mezclar(datos, this.cambios);
+    this.rellenar([...this.grupos.keys()]);
+  }
+
+  /** Fuentes y refugios añadidos o quitados a mano (CLAUDE.md 6.9). */
+  fijarCambios(cambios: CambioSitio[]): void {
+    this.cambios = cambios;
+    if (!this.base) return;
+    this.datos = mezclar(this.base, cambios);
+    this.rellenar([...this.grupos.keys()]);
+  }
+
+  /** Los sitios añadidos a mano (para calcular cuáles quedan junto a cada ruta). */
+  anadidos(): { capa: 'agua' | 'refugios'; sitio: Sitio }[] {
+    return (['agua', 'refugios'] as const).flatMap((capa) =>
+      (this.datos?.capas[capa] ?? []).filter((s) => s.t.a_mano).map((sitio) => ({ capa, sitio })),
+    );
+  }
+
+  /** Los ids de los sitios marcados como «ya no está». */
+  quitados(): Set<string> {
+    return new Set(this.cambios.filter((c) => c.accion === 'quitado' && c.sitio).map((c) => c.sitio!));
+  }
+
+  private rellenar(ids: IdCapa[]): void {
+    const datos = this.datos!;
+    for (const id of ids) {
+      const grupo = this.grupos.get(id)!;
       grupo.clearLayers();
       for (const sitio of datos.capas[id] ?? []) {
         for (const capa of this.crearSitio(id, sitio)) grupo.addLayer(capa);
       }
     }
+  }
+
+  /** Cierra los popups abiertos (tras marcar un sitio como «ya no está»). */
+  cerrarPopups(): void {
+    this.mapa.closePopup();
   }
 
   sitio(capa: IdCapa, id: string): Sitio | undefined {
@@ -126,7 +165,16 @@ export class CapasMontana {
         iconSize: undefined,
         iconAnchor: [0, 0],
       });
-      return [L.marker([s.lat, s.lon], { icon: icono, pane: PANEL_PUEBLOS, interactive: false, keyboard: false })];
+      // Se puede tocar el nombre para cambiarlo o quitarlo (CLAUDE.md 6.9).
+      const m = L.marker([s.lat, s.lon], { icon: icono, pane: PANEL_PUEBLOS, keyboard: false });
+      (m as L.Marker & { idSitio?: string }).idSitio = s.id;
+      m.bindPopup(() => {
+        const div = popup(capa, s);
+        const extra = this.accionesPopup(capa, s);
+        if (extra) div.append(extra);
+        return div;
+      });
+      return [m];
     }
 
     const capas: L.Layer[] = [];
@@ -153,7 +201,12 @@ export class CapasMontana {
     const d = describir(capa, s);
     const marcador = L.marker([s.lat, s.lon], { icon: icono, pane: PANEL_SITIOS, title: d.titulo, alt: d.titulo });
     (marcador as L.Marker & { idSitio?: string }).idSitio = s.id;
-    marcador.bindPopup(() => popup(capa, s));
+    marcador.bindPopup(() => {
+      const div = popup(capa, s);
+      const extra = this.accionesPopup(capa, s);
+      if (extra) div.append(extra);
+      return div;
+    });
     capas.push(marcador);
     return capas;
   }
@@ -166,6 +219,51 @@ export class CapasMontana {
       // Sin almacenamiento: no se recuerda.
     }
   }
+}
+
+/** Etiquetas de OSM que se ponen a lo añadido a mano, para que se pinte y describa como los demás. */
+const ETIQUETAS_A_MANO: Record<IdCapa, Record<string, string>> = {
+  pueblos: { place: 'village' },
+  refugios: { amenity: 'shelter' },
+  agua: { amenity: 'drinking_water' },
+  aparcamientos: { amenity: 'parking' },
+  miradores: { tourism: 'viewpoint' },
+  remontes: { aerialway: 'station' },
+  cumbres: { natural: 'peak' },
+};
+
+function quien(c: CambioSitio): string {
+  return `${c.autor_nombre ? ` por ${c.autor_nombre}` : ''} el ${fecha(c.cuando)}${c.pendiente ? ' (sin subir aún: falta cobertura)' : ''}`;
+}
+
+/** Lo de OSM más lo añadido a mano, con los nombres cambiados y sin lo que «ya no está». */
+export function mezclar(base: ArchivoCapas, cambios: CambioSitio[]): ArchivoCapas {
+  const orden = [...cambios].sort((a, b) => a.cuando.localeCompare(b.cuando));
+  const quitados = new Set(orden.filter((c) => c.accion === 'quitado' && c.sitio).map((c) => c.sitio!));
+  const nombres = new Map(orden.filter((c) => c.accion === 'renombrado' && c.sitio).map((c) => [c.sitio!, c]));
+  const capas = { ...base.capas };
+  for (const { id: capa } of CAPAS) {
+    const anadidos: Sitio[] = orden
+      .filter((c) => c.accion === 'anadido' && c.capa === capa)
+      .map((c) => ({
+        id: idSitioAMano(c),
+        lat: c.lat,
+        lon: c.lon,
+        t: {
+          ...(c.nombre ? { name: c.nombre } : {}),
+          ...ETIQUETAS_A_MANO[capa],
+          a_mano: `Añadido a mano${quien(c)}.`,
+        },
+      }));
+    capas[capa] = [...(base.capas[capa] ?? []), ...anadidos]
+      .filter((s) => !quitados.has(s.id))
+      .map((s) => {
+        const r = nombres.get(s.id);
+        if (!r) return s;
+        return { ...s, t: { ...s.t, name: r.nombre ?? '', renombrado: `Nombre cambiado a mano${quien(r)}.` } };
+      });
+  }
+  return { ...base, capas };
 }
 
 function leerActivas(): Set<IdCapa> {
