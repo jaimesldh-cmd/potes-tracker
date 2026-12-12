@@ -296,6 +296,7 @@ test('móvil: las tarjetas se ocultan y quedan todas las rutas sin destacar ning
 
 test('PC: el panel se oculta con « y vuelve con ☰ o al tocar una ruta', async ({ page }, info) => {
   test.skip(info.project.name !== 'pc', 'El panel lateral es del PC');
+  await page.screenshot({ path: `${CAPTURAS}/pc-panel-visible.png` });
   await page.getByRole('button', { name: 'Ocultar el panel' }).click();
   await expect(page.locator('#panel')).toBeHidden();
   await expect.poll(async () => (await page.locator('#mapa').boundingBox())!.x).toBe(0);
