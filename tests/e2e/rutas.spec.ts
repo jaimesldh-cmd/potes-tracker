@@ -160,15 +160,22 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio» y ×; sin «So
   await expect(page.locator('.leaflet-cursor-perfil-pane path')).toHaveCount(0);
 });
 
-test('tocar una ruta en el mapa abre su ficha; Escape la cierra', async ({ page }, info) => {
+test('tocar una ruta en el mapa: en PC abre su ficha; en el móvil saca su tarjeta abajo', async ({ page }, info) => {
+  if (info.project.name === 'movil') {
+    // Aunque las tarjetas estén ocultas, tocar la ruta las saca con la suya en el centro.
+    await page.getByRole('button', { name: 'Ocultar las tarjetas de rutas' }).click();
+  }
   const linea = await pixel(page, 'hacia-potes', 'medio');
   await page.mouse.click(linea.x, linea.y);
-  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Congarna → Potes');
   if (info.project.name === 'movil') {
-    // En el móvil la ficha ocupa la pantalla; su tarjeta queda en el centro del carrusel.
-    await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
     await expect(page.locator('.carrusel__tarjeta--activa')).toHaveAttribute('data-ruta', 'hacia-potes');
+    await expect(page.locator('.carrusel__tarjeta--activa')).toBeVisible();
+    await expect(page.locator(AZUL)).toHaveAttribute('stroke-width', '6');
+    await expect(page.locator('.ficha')).toBeHidden();
+    // Tocar la tarjeta abre la ficha.
+    await page.locator('.carrusel__tarjeta--activa .carrusel__boton').click();
   }
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Congarna → Potes');
   await page.keyboard.press('Escape');
   await expect(page.locator('.ficha')).toBeHidden();
   if (info.project.name === 'movil') await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
@@ -262,4 +269,27 @@ test('móvil: el aviso «No hay rutas a la vista» se quita con la × y no vuelv
   await page.getByRole('button', { name: 'Todas' }).click();
   await page.getByRole('button', { name: 'Volver al mapa' }).click();
   await expect(page.locator('.carrusel__boton')).toHaveCount(2);
+});
+
+test('móvil: las tarjetas se ocultan y quedan todas las rutas sin destacar ninguna', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'Las tarjetas solo salen en el móvil');
+  // Con una tarjeta pasada, su ruta está destacada.
+  await page.locator('.carrusel__pista').evaluate((p) => p.scrollBy({ left: p.clientWidth }));
+  await expect(page.locator(AZUL)).toHaveAttribute('stroke-width', '6');
+
+  await page.getByRole('button', { name: 'Ocultar las tarjetas de rutas' }).click();
+  await expect(page.locator('.carrusel__boton').first()).toBeHidden();
+  await expect(page.locator(AZUL)).toHaveAttribute('stroke-width', '4');
+  await expect(page.locator(NARANJA)).toHaveAttribute('stroke-opacity', '1');
+  await page.screenshot({ path: `${CAPTURAS}/movil-tarjetas-ocultas.png` });
+
+  // Se recuerda al volver a abrir la app.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Ver las tarjetas de rutas' })).toBeVisible();
+  await expect(page.locator('.carrusel__boton').first()).toBeHidden();
+
+  // «Rutas» las vuelve a enseñar.
+  await page.getByRole('button', { name: 'Ver las tarjetas de rutas' }).click();
+  await expect(page.locator('.carrusel__boton')).toHaveCount(2);
+  await expect(page.locator('.carrusel__boton').first()).toBeVisible();
 });

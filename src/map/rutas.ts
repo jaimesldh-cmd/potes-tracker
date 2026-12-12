@@ -33,6 +33,9 @@ export class CapaRutas {
   /** Con una ruta iniciada solo se ve esa; las demás desaparecen del mapa. */
   private unica: string | null = null;
 
+  /** Qué pasa al tocar una ruta en el mapa (por defecto, abrir su ficha). */
+  alTocar: (id: string) => void = (id) => this.estado.seleccionar(id);
+
   constructor(
     private readonly mapa: L.Map,
     private readonly estado: Estado,
@@ -164,7 +167,7 @@ export class CapaRutas {
     const grupo = L.featureGroup([halo, linea, inicio, final]);
     const elegir = (e: L.LeafletMouseEvent) => {
       L.DomEvent.stopPropagation(e);
-      this.estado.seleccionar(ruta.id);
+      this.alTocar(ruta.id);
     };
     linea.on('click', elegir);
     inicio.on('click', elegir);

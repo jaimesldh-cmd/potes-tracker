@@ -45,8 +45,16 @@ const carrusel = new Carrusel(
     if (limites) encuadrar(mapa, [limites], { abajo: carrusel.alto() });
   },
   () => document.documentElement.style.setProperty('--alto-carrusel', `${carrusel.alto()}px`),
+  () => {
+    if (panel.esPc()) return;
+    capaRutas.resaltar(null);
+    encuadrar(mapa, capaRutas.limitesVisibles(), { extra: L.latLng(HOTEL.lat, HOTEL.lon), abajo: carrusel.alto() });
+  },
 );
 panel.alCerrar(() => estado.seleccionar(null));
+// Móvil: tocar una ruta en el mapa saca su tarjeta abajo (tocar la tarjeta abre la ficha).
+// En PC, la ficha sale al lado del mapa, así que se abre directamente.
+capaRutas.alTocar = (id) => (panel.esPc() ? estado.seleccionar(id) : carrusel.ensenar(id));
 const gps = new Gps();
 const posicion = new CapaPosicion(mapa, gps);
 let ritmo: Ritmo = RITMO_POR_DEFECTO;

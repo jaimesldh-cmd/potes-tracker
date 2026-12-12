@@ -10,6 +10,8 @@ import { textoSalidaLlegada } from './navegacion';
  */
 /** El aviso «No hay rutas a la vista» se ha cerrado con la ×: no vuelve a salir. */
 const CLAVE_AVISO_CERRADO = 'potes-tracker:aviso-sin-rutas-cerrado';
+/** Las tarjetas se han ocultado con «Ocultar»: el mapa enseña todas las rutas sin destacar ninguna. */
+const CLAVE_PLEGADO = 'potes-tracker:tarjetas-ocultas';
 
 export class Carrusel {
   private elemento: HTMLElement;
@@ -19,18 +21,28 @@ export class Carrusel {
   private espera: number | null = null;
   /** El desplazamiento lo ha hecho la app (no el dedo): no cambia la ruta destacada. */
   private moviendoYo = false;
+  private plegado = leer(CLAVE_PLEGADO);
+  private readonly ocultar: HTMLButtonElement;
+  private readonly mostrar: HTMLButtonElement;
 
   constructor(
     private readonly estado: Estado,
     private readonly alEnfocar: (id: string) => void,
     private readonly alCambiarAlto: () => void,
+    /** Al ocultar las tarjetas: ninguna ruta destacada y todas a la vista. */
+    private readonly alOcultar: () => void = () => {},
   ) {
     this.elemento = document.createElement('section');
     this.elemento.className = 'carrusel';
     this.elemento.setAttribute('aria-label', 'Rutas');
     this.pista = document.createElement('ul');
     this.pista.className = 'carrusel__pista';
-    this.elemento.append(this.pista);
+    this.ocultar = botonPequeno('carrusel__ocultar', 'Ocultar las tarjetas de rutas', '⌄');
+    this.ocultar.addEventListener('click', () => this.plegar(true));
+    this.mostrar = botonPequeno('carrusel__mostrar', 'Ver las tarjetas de rutas', 'Rutas ⌃');
+    this.mostrar.addEventListener('click', () => this.plegar(false));
+    this.elemento.append(this.ocultar, this.pista, this.mostrar);
+    this.pintarPlegado();
     document.getElementById('app')!.append(this.elemento);
 
     this.pista.addEventListener('scroll', () => {
@@ -39,6 +51,38 @@ export class Carrusel {
     });
     estado.alCambiar(() => this.actualizar());
     new ResizeObserver(() => this.alCambiarAlto()).observe(this.elemento);
+  }
+
+  /** Al tocar una ruta en el mapa: saca su tarjeta (aunque estuvieran ocultas) y la destaca. */
+  ensenar(id: string): void {
+    if (this.plegado) this.plegar(false);
+    this.irA(id);
+    this.alEnfocar(id);
+  }
+
+  /** Oculta o enseña las tarjetas. Se recuerda. */
+  plegar(si: boolean): void {
+    this.plegado = si;
+    try {
+      if (si) localStorage.setItem(CLAVE_PLEGADO, '1');
+      else localStorage.removeItem(CLAVE_PLEGADO);
+    } catch {
+      // sin almacenamiento
+    }
+    this.pintarPlegado();
+    if (si) {
+      this.enfocada = null;
+      this.marcar();
+      this.alOcultar();
+    }
+    this.alCambiarAlto();
+  }
+
+  private pintarPlegado(): void {
+    this.elemento.classList.toggle('carrusel--oculto', this.plegado);
+    this.pista.hidden = this.plegado;
+    this.ocultar.hidden = this.plegado;
+    this.mostrar.hidden = !this.plegado;
   }
 
   /** Alto que tapa del mapa (0 si no se ve). */
@@ -56,13 +100,14 @@ export class Carrusel {
     }
     // Si se ha elegido una ruta (en el mapa o en la lista), su tarjeta pasa al centro.
     const sel = this.estado.seleccionada;
-    if (sel && sel !== this.enfocada) this.irA(sel);
+    if (sel && sel !== this.enfocada && !this.plegado) this.irA(sel);
   }
 
   private construir(rutas: Ruta[]): void {
     this.pista.replaceChildren();
     this.elemento.hidden = this.estado.rutas.length === 0;
     if (rutas.length === 0) {
+      this.ocultar.hidden = this.mostrar.hidden = true;
       if (avisoCerrado()) {
         this.elemento.hidden = true;
         return;
@@ -89,6 +134,7 @@ export class Carrusel {
       this.pista.append(li);
       return;
     }
+    this.pintarPlegado();
     for (const ruta of rutas) {
       const e = ruta.estadisticas;
       const li = document.createElement('li');
@@ -162,10 +208,23 @@ export class Carrusel {
   }
 }
 
-function avisoCerrado(): boolean {
+function leer(clave: string): boolean {
   try {
-    return localStorage.getItem(CLAVE_AVISO_CERRADO) === '1';
+    return localStorage.getItem(clave) === '1';
   } catch {
     return false;
   }
+}
+
+function avisoCerrado(): boolean {
+  return leer(CLAVE_AVISO_CERRADO);
+}
+
+function botonPequeno(clase: string, etiqueta: string, texto: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = clase;
+  b.setAttribute('aria-label', etiqueta);
+  b.textContent = texto;
+  return b;
 }
