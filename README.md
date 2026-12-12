@@ -151,14 +151,13 @@ Las fotos son privadas del grupo: hace falta una cuenta y el código del grupo. 
 
 - **Obligatorio, más adelante:**
   - **Características de cada ruta** (cabaña, fuentes…): la lista la decide el grupo. Ver `CLAUDE.md` 6.6.
-  - **Fotos en cada ruta:** hecho lo principal (subir, situar en la ruta, verlas, administrador). Falta conectar Supabase (ver «Fotos del grupo») y, más adelante, la capa «Fotos» en el mapa, las fotos al pasar por su sitio y «Repetir la foto». Ver `CLAUDE.md` 6.7.
+  - **Fotos en cada ruta:** hecho lo principal (subir, situar en la ruta, verlas, administrador). Conectado a Supabase el 6 dic 2026 (ver «Fotos del grupo»). Más adelante: la capa «Fotos» en el mapa, las fotos al pasar por su sitio y «Repetir la foto». Ver `CLAUDE.md` 6.7.
 
+- **Nombres y sitios desde la app** (idea del 12 dic 2026): cambiar los nombres de las rutas, quitar rutas desde el móvil y, andando, añadir o quitar fuentes, refugios y similares (funcionando sin cobertura). Ver `CLAUDE.md` 6.9.
 - **Ruta en grupo** (idea del 6 dic 2026): varias personas inician la misma ruta y en el mapa sale dónde va cada uno, con su nombre. El administrador la enciende o la apaga para todo el grupo. Ver `CLAUDE.md` 6.8.
 
-- **Rutas:** la lista con su nombre real. Manuel tiene 21 GPX en su prototipo; hay que pedírselos.
+- **Rutas:** las 20 de Picos están en la app con **nombres provisionales** (de dónde empiezan y acaban). Falta confirmarlos. Ver `CLAUDE.md` 10.
+- **Sin añadir:** `activity_20728079931.gpx` (18 oct 2025), que es de la Sierra de Guadarrama.
 - **Por cada ruta:** aparcamiento, cómo se sube, final, cómo se vuelve, dificultad, época y notas.
-- **Nombres provisionales por confirmar:**
-  - `activity_12665842590.gpx`: «Fuente Dé → Cosgaya».
-  - `activity_17450396465.gpx`: «… → Potes» (¿desde Santo Toribio?).
 - **Esri World Imagery:** verificar sus términos de uso.
 - **Icono de la app:** el actual es provisional.

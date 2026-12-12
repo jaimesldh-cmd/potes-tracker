@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './base';
 
 /** Fase 5: la app funciona sin conexión y con el mapa de Picos descargado. */
 

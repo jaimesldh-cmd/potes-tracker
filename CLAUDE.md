@@ -36,7 +36,7 @@ Manuel (uno del grupo) hizo un primer prototipo con Claude: un único `mis-rutas
 Todas las rutas las carga quien mantiene el proyecto, con Claude Code. Por eso se quitan de la app las funciones para gestionar rutas desde el navegador que tenía el prototipo:
 
 - Subir GPX desde la app (varios a la vez, arrastrar a la ventana, detección de duplicados).
-- Renombrar y Eliminar rutas.
+- Renombrar y Eliminar rutas. *(12 dic 2026: el usuario quiere volver a poder cambiar los nombres y quitar rutas desde la app, ver 6.9.)*
 - «Eliminar marcadas (N)» con doble confirmación.
 - Exportar e importar copia en JSON.
 - «Mis rutas» (rutas personales guardadas solo en el dispositivo) y «Proponer al grupo».
@@ -284,6 +284,17 @@ Petición del usuario (6 dic 2026): varias personas inician la misma ruta y en e
   - Cómo: Supabase (tabla `posiciones` con la última posición de cada uno, solo visible para miembros con el interruptor encendido); se manda cada ~30 s o cada ~50 m para no gastar batería ni datos.
   - Dudas para el usuario: ¿cada uno puede elegir no compartir aunque el interruptor esté encendido? ¿se ve a todos los que estén en cualquier ruta o solo a los de la misma ruta?
 
+### 6.9 Cambiar nombres, quitar rutas y añadir o quitar fuentes y refugios desde la app (pedido el 12 dic 2026)
+
+Petición del usuario (12 dic 2026), palabras suyas: «me gustaría que me dejaras editar los nombres de la ruta» y «poder añadir fuentes manualmente o quitar fuentes manualmente cuando vaya caminando por ahí… fuentes o refugios o cosas así… igual dentro de unos años hago una ruta y hay una fuente, o ya no hay una fuente, o hay un refugio, o ya no».
+
+- **Cambia la decisión 1.2** («Renombrar» quitado de la app): el usuario, dueño del proyecto, ahora quiere poder cambiar los nombres desde la app.
+- **Quitar rutas desde el móvil** (pedido el 12 dic 2026: «poder eliminar rutas desde mi móvil, porque, por ejemplo, hay una ruta…», el mensaje llegó cortado). Propuesta: solo el administrador; la ruta se oculta para todos (no se borra el GPX del proyecto, por si fue un error) y se puede recuperar.
+- **Nombres:** los nombres de `data/rutas.json` son provisionales (12 dic 2026, sacados de dónde empieza y acaba cada GPX). Cambiarlos desde la app.
+- **Sitios a mano:** en plena ruta, «Añadir aquí una fuente / refugio / …» con la posición del GPS (o tocando el mapa), y marcar como «ya no está» uno que salga en el mapa (de OpenStreetMap o añadido a mano). Tiene que funcionar **sin cobertura**: se guarda en el móvil y se sube al volver la señal.
+- Cómo (propuesta de Claude, a confirmar): en Supabase, tablas `nombres_rutas` y `sitios` (añadidos y quitados, con quién y cuándo); la app los mezcla con los de OSM. Los de OSM nunca se borran del archivo: se ocultan con una marca, por si fue un error.
+- **Dudas para el usuario:** ¿solo el administrador o cualquiera del grupo? (propuesta: cualquiera añade y marca «ya no está», y el administrador puede deshacerlo; los nombres, solo el administrador). ¿Qué tipos además de fuente y refugio (aparcamiento, mirador, peligro…)?
+
 ---
 
 ## 7. Diseño
@@ -314,6 +325,7 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 5. **Offline, «Iniciar ruta» y «Dónde estoy»** (6.4, 6.5) y app instalable. *(Hecha)* Pendiente: probarla en un móvil de verdad en la montaña.
 6. **Cuentas (más adelante, se decidirá entonces):** lo que pidió Manuel era correo, nombre de usuario y contraseña. La propuesta era Supabase en región UE, con reglas por fila. Daría marcar rutas hechas, comentarios y fotos. Antes de empezar: revisar el plan gratuito (los proyectos se pausan tras una semana sin uso), el envío de correos y el RGPD.
 6b. **Ruta en grupo** (6.8): ver dónde va cada uno, con un interruptor del administrador. Pedido el 6 dic 2026; después de las fotos.
+6c. **Nombres de rutas y sitios a mano** (6.9): cambiar nombres desde la app y añadir o quitar fuentes y refugios mientras se anda. Pedido el 12 dic 2026.
 7. **Características y fotos (obligatoria)** (6.6, 6.7), con las fotos como capa que se enciende y se apaga, y como opciones las fotos al pasar por su sitio y «Repetir la foto»: cuando el usuario traiga la lista de características acordada con el grupo. Fotos decididas el 6 dic 2026: privadas del grupo, cada uno sube las que elige y sin límite; se hacen junto con las cuentas de la fase 6.
 
 ---
@@ -331,8 +343,8 @@ Cada fase termina con la app funcionando, probada en el navegador y desplegada.
 
 ## 10. Pendiente de datos
 
-- Lista de las rutas con su nombre real. Manuel tiene 21 GPX cargados en su prototipo: pedírselos.
+- **Rutas de Manuel (recibidas el 12 dic 2026):** 21 GPX en «Rutas Potes.rar». Añadidas 20 a la app con **nombres provisionales** sacados de dónde empiezan y acaban (pueblo o cumbre más cercanos). Falta que el usuario confirme o cambie los nombres (ver 6.9).
+  - **Sin añadir:** `activity_20728079931.gpx` (18 oct 2025, 12,8 km): está en la **Sierra de Guadarrama** (40,76 N, −4,05), no en Picos. Preguntar si se quiere.
+  - **Salidas partidas en varios GPX** el mismo día: 3 nov 2024 (Hotel del Oso → Congarna y Congarna → Potes), 3 ago 2025 (La Quintana → Macondíu → Sagrado Corazón → Argüébanes; la última es la de +3 / −1.636 m) y 4 ago 2025 (Fuente Dé alto → Horcados Rojos y vuelta). Preguntar si se juntan en una sola ruta.
+  - Las que empiezan a ~1.750–1.850 m cerca de Fuente Dé parecen subir en teleférico: confirmar.
 - Para cada ruta: aparcamiento, cómo se sube, final, cómo se vuelve, dificultad, época y notas.
-- Confirmar los nombres provisionales de las dos rutas de ejemplo:
-  - `activity_12665842590.gpx`: sale a ~1.070 m cerca de Fuente Dé y acaba a ~665 m junto al Hotel del Oso (Cosgaya). Provisional: «Fuente Dé → Cosgaya».
-  - `activity_17450396465.gpx`: sale a ~513 m unos 2,5 km al oeste de Potes y acaba en Potes (~290 m). Provisional: «… → Potes» (¿desde Santo Toribio?).

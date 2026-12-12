@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './base';
 
 /** Fase 4: pueblos, capas de montaña y «En esta ruta». */
 

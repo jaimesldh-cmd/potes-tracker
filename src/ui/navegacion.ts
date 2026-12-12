@@ -1,4 +1,5 @@
 import type { LugarCercano } from '../capas/cercanos';
+import { distancia } from '../gpx/geo';
 import type { Ruta } from '../store/tipos';
 
 /** Enlaces para abrir un destino en las apps de navegación (petición de Manuel). */
@@ -38,9 +39,10 @@ export function destinoFinal(ruta: Ruta): Destino {
   return { lat: ruta.final[0], lon: ruta.final[1], descripcion: 'Último punto de la ruta' };
 }
 
-/** «Fuente Dé», o «cerca de Congarna» si el pueblo queda a más de 500 m. */
+/** «Fuente Dé», o «cerca de Congarna» si el pueblo queda a más de 500 m; a más de 2 km, nada
+ * (en plena montaña, «cerca de Sotres» a 4 km confunde más que ayuda). */
 export function textoLugar(lugar: LugarCercano | null): string | null {
-  if (!lugar) return null;
+  if (!lugar || lugar.distancia > 2000) return null;
   return lugar.distancia <= 500 ? lugar.nombre : `cerca de ${lugar.nombre}`;
 }
 
@@ -53,7 +55,7 @@ export function textoSalidaLlegada(ruta: Ruta): string | null {
   const partes: string[] = [];
   if (ini) partes.push(ini.startsWith('cerca de') ? `Sale ${ini}` : `Sale de ${ini}`);
   if (fin) {
-    const mismoSitio = ini && fin === ini;
+    const mismoSitio = ini && fin === ini && distancia(ruta.inicio[0], ruta.inicio[1], ruta.final[0], ruta.final[1]) < 500;
     const llega = fin.startsWith('cerca de') ? `llega ${fin}` : `llega ${conArticulo(fin)}`;
     partes.push(mismoSitio ? 'vuelve al mismo sitio' : llega);
   }

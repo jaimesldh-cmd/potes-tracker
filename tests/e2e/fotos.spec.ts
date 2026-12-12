@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type Route, type TestInfo } from './base';
 
 /**
  * Fotos del grupo (CLAUDE.md 6.7) contra un Supabase de mentira: entrar, subir una

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './base';
 
 const CAPTURAS = 'tests/capturas';
 const NARANJA = '.leaflet-rutas-pane path[stroke="#e8590c"]';
@@ -67,7 +67,7 @@ test('al pasar por las bolitas dice «Inicio» o «Final» y el nombre', async (
   await expect(page.getByRole('tooltip', { name: 'Inicio · Fuente Dé → Cosgaya' })).toBeVisible();
   const final = await pixel(page, 'hacia-potes', 'final');
   await page.mouse.move(final.x, final.y);
-  await expect(page.getByRole('tooltip', { name: 'Final · … → Potes' })).toBeVisible();
+  await expect(page.getByRole('tooltip', { name: 'Final · Congarna → Potes' })).toBeVisible();
 });
 
 test('casillas, «Todas», «Ninguna» y contador; se recuerda al volver', async ({ page }, info) => {
@@ -163,7 +163,7 @@ test('ficha: datos, perfil con punto en el mapa, «Ir al inicio» y ×; sin «So
 test('tocar una ruta en el mapa abre su ficha; Escape la cierra', async ({ page }, info) => {
   const linea = await pixel(page, 'hacia-potes', 'medio');
   await page.mouse.click(linea.x, linea.y);
-  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('… → Potes');
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Congarna → Potes');
   if (info.project.name === 'movil') {
     // En el móvil la ficha ocupa la pantalla; su tarjeta queda en el centro del carrusel.
     await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
@@ -203,7 +203,7 @@ test('móvil: tarjetas de rutas sobre el mapa; al pasarlas se destaca la ruta y 
 
   // Tocarla abre la ficha a pantalla completa; «atrás» del móvil vuelve al mapa.
   await tarjetas.nth(1).click();
-  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('… → Potes');
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Congarna → Potes');
   await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
   await page.goBack();
   await expect(page.locator('#panel')).not.toHaveClass(/panel--abierto/);
@@ -243,4 +243,23 @@ test('móvil: el perfil sobre el mapa mueve el punto por la ruta; «atrás» vue
   await barra.getByRole('button', { name: 'Volver a la ficha' }).click();
   await expect(barra).toBeHidden();
   await expect(page.locator('#panel')).toHaveClass(/panel--abierto/);
+});
+
+test('móvil: el aviso «No hay rutas a la vista» se quita con la × y no vuelve', async ({ page }, info) => {
+  test.skip(info.project.name !== 'movil', 'Las tarjetas solo salen en el móvil');
+  await abrirPanel(page, info);
+  await page.getByRole('button', { name: 'Ninguna' }).click();
+  await page.getByRole('button', { name: 'Volver al mapa' }).click();
+  const aviso = page.locator('.carrusel__tarjeta--vacia');
+  await expect(aviso).toContainText('No hay rutas a la vista');
+  await aviso.getByRole('button', { name: 'Quitar este aviso' }).click();
+  await expect(aviso).toBeHidden();
+  await page.reload();
+  await expect(page.locator('.lista-rutas__contador')).toHaveText('0 de 2 visibles');
+  await expect(aviso).toBeHidden();
+  // Con rutas a la vista, las tarjetas vuelven.
+  await abrirPanel(page, info);
+  await page.getByRole('button', { name: 'Todas' }).click();
+  await page.getByRole('button', { name: 'Volver al mapa' }).click();
+  await expect(page.locator('.carrusel__boton')).toHaveCount(2);
 });

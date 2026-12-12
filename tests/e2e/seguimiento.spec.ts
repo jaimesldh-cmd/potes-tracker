@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './base';
 
 /** Fase 5: «Dónde estoy» e «Iniciar ruta», con el GPS simulado. */
 

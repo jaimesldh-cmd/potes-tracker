@@ -190,7 +190,8 @@ export function encuadrar(mapa: L.Map, limites: L.LatLngBounds[], opciones: { ex
   if (!total.isValid()) return;
   mapa.fitBounds(total, {
     paddingTopLeft: [24, 24],
-    paddingBottomRight: [64, 24 + (opciones.abajo ?? 0)],
+    // A la derecha, sitio para + y − (solo en PC; en el móvil no están).
+    paddingBottomRight: [window.innerWidth >= 900 ? 64 : 24, 24 + (opciones.abajo ?? 0)],
     maxZoom: 15,
   });
 }

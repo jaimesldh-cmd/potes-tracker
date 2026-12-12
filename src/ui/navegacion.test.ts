@@ -35,8 +35,12 @@ describe('navegación', () => {
       } as Ruta);
     expect(r(['Fuente Dé', 160], ['Hotel del Oso', 50])).toBe('Sale de Fuente Dé · llega al Hotel del Oso');
     expect(r(['Congarna', 850], ['Potes', 130])).toBe('Sale cerca de Congarna · llega a Potes');
-    expect(r(['Pido', 100], ['Pido', 120])).toBe('Sale de Pido · vuelve al mismo sitio');
+    expect(r(['Pido', 100], ['Pido', 120])).toBe('Sale de Pido · llega a Pido'); // inicio y final lejos
+    const circular = { ...base, final: base.inicio, lugares: { inicio: { nombre: 'Pido', distancia: 100 }, final: { nombre: 'Pido', distancia: 120 } } } as unknown as Ruta;
+    expect(textoSalidaLlegada(circular)).toBe('Sale de Pido · vuelve al mismo sitio');
     expect(r(['Tama', 100], ['Ojedo', 900])).toBe('Sale de Tama · llega cerca de Ojedo');
+    // En plena montaña, a más de 2 km del pueblo, no se nombra.
+    expect(r(['Sotres', 4500], ['Lon', 3800])).toBeNull();
     expect(r(null, null)).toBeNull();
   });
 });

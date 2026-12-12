@@ -2,15 +2,181 @@
   {
     "id": "fuente-de-cosgaya",
     "nombre": "Fuente Dé → Cosgaya",
-    "gpx": ["activity_12665842590.gpx"],
+    "gpx": [
+      "activity_12665842590.gpx"
+    ],
     "color": "#e8590c",
     "tipo": "lineal"
   },
   {
+    "id": "circular-los-llanos",
+    "nombre": "Circular desde Los Llanos",
+    "gpx": [
+      "activity_12677765019.gpx"
+    ],
+    "color": "#9c36b5",
+    "tipo": "circular"
+  },
+  {
+    "id": "fuente-de-alto-mogrovejo",
+    "nombre": "Fuente Dé (1.745 m) → Mogrovejo",
+    "gpx": [
+      "activity_12692308060.gpx"
+    ],
+    "color": "#0c8599",
+    "tipo": "lineal"
+  },
+  {
+    "id": "circular-las-ilces",
+    "nombre": "Circular desde Las Ilces",
+    "gpx": [
+      "activity_12706340539.gpx"
+    ],
+    "color": "#d6336c",
+    "tipo": "circular"
+  },
+  {
+    "id": "pido-las-ilces",
+    "nombre": "Pido → Las Ilces",
+    "gpx": [
+      "activity_17433627584.gpx"
+    ],
+    "color": "#5f3dc4",
+    "tipo": "lineal"
+  },
+  {
+    "id": "fuente-de-alto-cosgaya",
+    "nombre": "Fuente Dé (1.844 m) → Hotel del Oso",
+    "gpx": [
+      "activity_17441651570.gpx"
+    ],
+    "color": "#f59f00",
+    "tipo": "lineal"
+  },
+  {
+    "id": "hotel-congarna",
+    "nombre": "Hotel del Oso → Congarna",
+    "gpx": [
+      "activity_17449863990.gpx"
+    ],
+    "color": "#087f5b",
+    "tipo": "lineal"
+  },
+  {
     "id": "hacia-potes",
-    "nombre": "… → Potes",
-    "gpx": ["activity_17450396465.gpx"],
+    "nombre": "Congarna → Potes",
+    "gpx": [
+      "activity_17450396465.gpx"
+    ],
     "color": "#1971c2",
     "tipo": "lineal"
+  },
+  {
+    "id": "circular-fuente-de-remona",
+    "nombre": "Circular desde Fuente Dé por Remoña",
+    "gpx": [
+      "activity_19919704867.gpx"
+    ],
+    "color": "#a61e4d",
+    "tipo": "circular"
+  },
+  {
+    "id": "la-quintana-macondiu",
+    "nombre": "La Quintana → Macondíu",
+    "gpx": [
+      "activity_19936055336.gpx"
+    ],
+    "color": "#e67700",
+    "tipo": "lineal"
+  },
+  {
+    "id": "macondiu-sagrado-corazon",
+    "nombre": "Macondíu → Sagrado Corazón",
+    "gpx": [
+      "activity_19936055840.gpx"
+    ],
+    "color": "#3b5bdb",
+    "tipo": "lineal"
+  },
+  {
+    "id": "sagrado-corazon-arguebanes",
+    "nombre": "Sagrado Corazón → Argüébanes",
+    "gpx": [
+      "activity_19940480154.gpx"
+    ],
+    "color": "#74b816",
+    "tipo": "lineal"
+  },
+  {
+    "id": "fuente-de-horcados-rojos",
+    "nombre": "Fuente Dé (1.840 m) → Horcados Rojos",
+    "gpx": [
+      "activity_19950807633.gpx"
+    ],
+    "color": "#862e9c",
+    "tipo": "lineal"
+  },
+  {
+    "id": "horcados-rojos-juan-toribio",
+    "nombre": "Horcados Rojos → Cuetos de Juan Toribio",
+    "gpx": [
+      "activity_19950808523.gpx"
+    ],
+    "color": "#0b7285",
+    "tipo": "lineal"
+  },
+  {
+    "id": "circular-pido",
+    "nombre": "Circular desde Pido",
+    "gpx": [
+      "activity_20930884835.gpx"
+    ],
+    "color": "#f76707",
+    "tipo": "circular"
+  },
+  {
+    "id": "mogrovejo-hotel",
+    "nombre": "Mogrovejo → Hotel del Oso",
+    "gpx": [
+      "activity_20941448302.gpx"
+    ],
+    "color": "#1864ab",
+    "tipo": "lineal"
+  },
+  {
+    "id": "circular-fuente-de-pedavejo",
+    "nombre": "Circular desde Fuente Dé por Pedavejo",
+    "gpx": [
+      "activity_20949206927.gpx"
+    ],
+    "color": "#c2255c",
+    "tipo": "circular"
+  },
+  {
+    "id": "espinama-fuente-de",
+    "nombre": "Espinama → Fuente Dé",
+    "gpx": [
+      "activity_24999900554.gpx"
+    ],
+    "color": "#7048e8",
+    "tipo": "lineal"
+  },
+  {
+    "id": "circular-arguebanes",
+    "nombre": "Circular desde Argüébanes",
+    "gpx": [
+      "activity_25012329315.gpx"
+    ],
+    "color": "#5c940d",
+    "tipo": "circular"
+  },
+  {
+    "id": "circular-fuente-de-triguera",
+    "nombre": "Circular desde Fuente Dé por La Triguera",
+    "gpx": [
+      "activity_25022085305.gpx"
+    ],
+    "color": "#1098ad",
+    "tipo": "circular"
   }
 ]

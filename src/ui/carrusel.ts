@@ -8,6 +8,9 @@ import { textoSalidaLlegada } from './navegacion';
  * Móvil: tarjetas de las rutas visibles abajo, sobre el mapa. Se pasan con el dedo;
  * la que queda en el centro se destaca en el mapa y al tocarla se abre su ficha.
  */
+/** El aviso «No hay rutas a la vista» se ha cerrado con la ×: no vuelve a salir. */
+const CLAVE_AVISO_CERRADO = 'potes-tracker:aviso-sin-rutas-cerrado';
+
 export class Carrusel {
   private elemento: HTMLElement;
   private pista: HTMLElement;
@@ -60,9 +63,29 @@ export class Carrusel {
     this.pista.replaceChildren();
     this.elemento.hidden = this.estado.rutas.length === 0;
     if (rutas.length === 0) {
+      if (avisoCerrado()) {
+        this.elemento.hidden = true;
+        return;
+      }
       const li = document.createElement('li');
       li.className = 'carrusel__tarjeta carrusel__tarjeta--vacia';
-      li.textContent = 'No hay rutas a la vista. Elige cuáles ver en el menú ☰.';
+      const texto = document.createElement('span');
+      texto.textContent = 'No hay rutas a la vista. Elige cuáles ver en el menú ☰.';
+      const cerrar = document.createElement('button');
+      cerrar.type = 'button';
+      cerrar.className = 'carrusel__cerrar-aviso';
+      cerrar.setAttribute('aria-label', 'Quitar este aviso');
+      cerrar.textContent = '×';
+      cerrar.addEventListener('click', () => {
+        try {
+          localStorage.setItem(CLAVE_AVISO_CERRADO, '1');
+        } catch {
+          // sin almacenamiento: se quita solo esta vez
+        }
+        this.elemento.hidden = true;
+        this.alCambiarAlto();
+      });
+      li.append(texto, cerrar);
       this.pista.append(li);
       return;
     }
@@ -136,5 +159,13 @@ export class Carrusel {
     for (const t of this.pista.querySelectorAll<HTMLElement>('[data-ruta]')) {
       t.classList.toggle('carrusel__tarjeta--activa', t.dataset.ruta === this.enfocada);
     }
+  }
+}
+
+function avisoCerrado(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_AVISO_CERRADO) === '1';
+  } catch {
+    return false;
   }
 }
