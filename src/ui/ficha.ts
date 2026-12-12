@@ -112,6 +112,12 @@ export class Ficha {
   }
 
   /** Pinta la ruta si ha cambiado. Devuelve true si es una ruta nueva. */
+  /** El administrador ha cambiado el nombre de una ruta. */
+  refrescarNombre(): void {
+    const ruta = this.estado.ruta(this.mostrada);
+    if (ruta) this.contenedor.querySelector('.ficha__nombre')!.textContent = ruta.nombre;
+  }
+
   mostrar(ruta: Ruta): boolean {
     if (this.mostrada === ruta.id) return false;
     this.mostrada = ruta.id;

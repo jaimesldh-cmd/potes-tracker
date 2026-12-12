@@ -14,10 +14,11 @@ export interface OpcionesLista {
   /** ¿Puede quitar rutas? (solo el administrador). */
   puedeQuitar: () => boolean;
   quitar: (ruta: Ruta) => Promise<void>;
+  renombrar: (ruta: Ruta, nombre: string) => Promise<void>;
 }
 
-/** Cuánto se desliza la fila para enseñar «Quitar», en px. */
-const ANCHO_QUITAR = 96;
+/** Cuánto se desliza la fila para enseñar «Nombre» y «Quitar», en px. */
+const ANCHO_QUITAR = 184;
 export class ListaRutas {
   private casillas = new Map<string, HTMLInputElement>();
   private contador!: HTMLElement;
@@ -28,7 +29,7 @@ export class ListaRutas {
   constructor(
     private readonly contenedor: HTMLElement,
     private readonly estado: Estado,
-    private readonly opciones: OpcionesLista = { puedeQuitar: () => false, quitar: async () => {} },
+    private readonly opciones: OpcionesLista = { puedeQuitar: () => false, quitar: async () => {}, renombrar: async () => {} },
   ) {
     estado.alCambiar(() => this.actualizar());
   }
@@ -65,7 +66,10 @@ export class ListaRutas {
       item.className = 'lista-rutas__fila';
       item.dataset.ruta = ruta.id;
       item.innerHTML = `
-        <button type="button" class="lista-rutas__quitar" tabindex="-1">Quitar</button>
+        <div class="lista-rutas__acciones">
+          <button type="button" class="lista-rutas__nombre-nuevo" tabindex="-1">Nombre</button>
+          <button type="button" class="lista-rutas__quitar" tabindex="-1">Quitar</button>
+        </div>
         <div class="lista-rutas__deslizable">
         <label class="lista-rutas__casilla">
           <input type="checkbox" />
@@ -118,7 +122,7 @@ export class ListaRutas {
     let arrastrando: 'no' | 'quizá' | 'sí' = 'no';
 
     item.addEventListener('pointerdown', (e) => {
-      if (!this.opciones.puedeQuitar() || (e.target as HTMLElement).closest('.lista-rutas__quitar')) return;
+      if (!this.opciones.puedeQuitar() || (e.target as HTMLElement).closest('.lista-rutas__acciones')) return;
       for (const otra of this.contenedor.querySelectorAll<HTMLElement>('.lista-rutas__fila--abierta')) {
         if (otra !== item) this.cerrarFila(otra);
       }
@@ -161,6 +165,19 @@ export class ListaRutas {
     item.addEventListener('pointerup', soltar);
     item.addEventListener('pointercancel', soltar);
 
+    const renombrar = item.querySelector<HTMLButtonElement>('.lista-rutas__nombre-nuevo')!;
+    renombrar.setAttribute('aria-label', `Cambiar el nombre de ${ruta.nombre}`);
+    renombrar.addEventListener('click', async () => {
+      const nuevo = prompt('Nuevo nombre de la ruta:', ruta.nombre)?.trim();
+      this.cerrarFila(item);
+      if (!nuevo || nuevo === ruta.nombre) return;
+      try {
+        await this.opciones.renombrar(ruta, nuevo);
+      } catch (err) {
+        alert((err as Error).message);
+      }
+    });
+
     quitar.addEventListener('click', async () => {
       if (!confirm(`¿Quitar «${ruta.nombre}» de la app? Dejará de verse para todos. Se puede recuperar en «Administrar el grupo».`)) {
         this.cerrarFila(item);
@@ -182,13 +199,13 @@ export class ListaRutas {
   private abrirFila(item: HTMLElement): void {
     item.classList.add('lista-rutas__fila--abierta');
     item.querySelector<HTMLElement>('.lista-rutas__deslizable')!.style.transform = `translateX(${-ANCHO_QUITAR}px)`;
-    item.querySelector<HTMLElement>('.lista-rutas__quitar')!.tabIndex = 0;
+    for (const b of item.querySelectorAll<HTMLElement>('.lista-rutas__acciones button')) b.tabIndex = 0;
   }
 
   private cerrarFila(item: HTMLElement): void {
     item.classList.remove('lista-rutas__fila--abierta');
     item.querySelector<HTMLElement>('.lista-rutas__deslizable')!.style.transform = '';
-    item.querySelector<HTMLElement>('.lista-rutas__quitar')!.tabIndex = -1;
+    for (const b of item.querySelectorAll<HTMLElement>('.lista-rutas__acciones button')) b.tabIndex = -1;
   }
 
   private actualizar(): void {

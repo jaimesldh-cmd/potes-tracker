@@ -29,6 +29,8 @@ export class Estado {
 
   /** El administrador ha quitado o recuperado rutas. */
   fijarQuitadas(quitadas: Set<string>): void {
+    // Si no cambia nada (lo normal al abrir la app), no se avisa: avisar reabre la ficha.
+    if (quitadas.size === this.quitadas.size && [...quitadas].every((id) => this.quitadas.has(id))) return;
     const antes = new Set(this.rutas.map((r) => r.id));
     this.quitadas = new Set(quitadas);
     this.rutas = this.todas.filter((r) => !this.quitadas.has(r.id));

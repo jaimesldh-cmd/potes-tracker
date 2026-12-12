@@ -17,7 +17,7 @@ export const test = base.extend<{ rutasDePrueba: void }>({
       // Las pruebas nunca tocan el Supabase de verdad: sin rutas quitadas, sin cuenta
       // (las de fotos ponen su propio Supabase de mentira, que manda sobre esto).
       await context.route('https://*.supabase.co/**', (r) =>
-        /\/rest\/v1\/(rutas_quitadas|sitios)/.test(r.request().url()) ? r.fulfill({ json: [] }) : r.abort(),
+        /\/rest\/v1\/(rutas_quitadas|sitios|nombres_rutas)/.test(r.request().url()) ? r.fulfill({ json: [] }) : r.abort(),
       );
       await use();
     },

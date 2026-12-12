@@ -39,6 +39,7 @@ async function supabaseDeMentira(page: Page) {
   const quitadas: string[] = [];
   const sitios: Record<string, unknown>[] = [];
   const estado = { sinRed: false };
+  const nombres: Record<string, string> = {};
   const OTRO = '22222222-2222-2222-2222-222222222222';
   const gente = [
     { id: YO, nombre: 'Jaime', admin: true, dentro: true },
@@ -105,6 +106,12 @@ async function supabaseDeMentira(page: Page) {
         return r.fulfill({ status: 204, body: '' });
       }
     }
+    if (camino === '/rest/v1/nombres_rutas') {
+      if (req.method() === 'GET') return json(r, Object.entries(nombres).map(([ruta, nombre]) => ({ ruta, nombre })));
+      const f = JSON.parse(req.postData() ?? '{}') as { ruta: string; nombre: string };
+      nombres[f.ruta] = f.nombre;
+      return r.fulfill({ status: 201, body: '' });
+    }
     if (camino === '/rest/v1/sitios') {
       if (req.method() === 'GET') return json(r, sitios);
       if (req.method() === 'POST') {
@@ -127,7 +134,7 @@ async function supabaseDeMentira(page: Page) {
     if (camino.startsWith('/rest/v1/rpc/espacio_fotos')) return json(r, [{ fotos: fotos.length, bytes: 1234567 }]);
     return json(r, []);
   });
-  return { fotos, subidos, rpc, quitadas, sitios, estado };
+  return { fotos, subidos, rpc, quitadas, sitios, estado, nombres };
 }
 
 async function abrirFicha(page: Page, info: TestInfo) {
@@ -177,6 +184,7 @@ test('sin cuenta, la ficha invita a entrar; con cuenta se sube una foto puesta a
   // Se suben las dos copias (grande y miniatura) a la carpeta de quien sube.
   await expect.poll(() => sb.subidos.length).toBe(2);
   expect(sb.subidos.every((c) => c.includes(`/fotos/${YO}/`))).toBe(true);
+  await expect.poll(() => sb.fotos.length).toBe(1);
   expect(sb.fotos[0].como).toBe('mano');
   expect(sb.fotos[0].km).toBeGreaterThan(5);
   await expect(bloque).toContainText('Foto subida');
@@ -267,11 +275,25 @@ test('el administrador arrastra una ruta para quitarla y la recupera', async ({ 
   await entrarComoAdmin(page, info);
   if (await page.getByRole('button', { name: 'Cerrar la ficha' }).isVisible()) await page.getByRole('button', { name: 'Cerrar la ficha' }).click();
   await expect(page.locator('.lista-rutas__fila')).toHaveCount(2);
+  // Cambiar el nombre.
   fila = await arrastrarIzquierda(page, 'Congarna → Potes');
+  await expect(fila).toHaveClass(/lista-rutas__fila--abierta/);
+  page.once('dialog', (d) => d.accept('Congarna a Potes por el río'));
+  await fila.getByRole('button', { name: 'Cambiar el nombre de Congarna → Potes' }).click();
+  await expect(page.locator('.lista-rutas__fila', { hasText: 'Congarna a Potes por el río' })).toHaveCount(1);
+  expect(sb.nombres).toEqual({ 'hacia-potes': 'Congarna a Potes por el río' });
+  await page.reload();
+  await expect(page.locator('.lista-rutas__fila', { hasText: 'Congarna a Potes por el río' })).toHaveCount(1);
+  if (info.project.name === 'movil') {
+    await expect(page.locator('.carrusel__nombre', { hasText: 'Congarna a Potes por el río' })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  }
+
+  fila = await arrastrarIzquierda(page, 'Congarna a Potes por el río');
   await expect(fila).toHaveClass(/lista-rutas__fila--abierta/);
   await page.screenshot({ path: `tests/capturas/${info.project.name}-quitar-ruta.png` });
   page.once('dialog', (d) => d.accept());
-  await fila.getByRole('button', { name: 'Quitar Congarna → Potes' }).click();
+  await fila.getByRole('button', { name: 'Quitar Congarna a Potes por el río' }).click();
   await expect(page.locator('.lista-rutas__fila')).toHaveCount(1);
   await expect(page.locator('.lista-rutas__contador')).toHaveText('1 de 1 visibles');
   await expect(page.locator('.leaflet-rutas-pane path[stroke="#1971c2"]')).toHaveCount(0);
@@ -286,7 +308,7 @@ test('el administrador arrastra una ruta para quitarla y la recupera', async ({ 
   const cuenta = page.locator('[data-seccion="cuenta"]');
   if (!(await cuenta.isVisible())) await page.locator('summary', { hasText: 'Mi cuenta y fotos' }).click();
   await cuenta.getByText('Administrar el grupo').click();
-  const quitada = cuenta.locator('.admin__quitadas li', { hasText: 'Congarna → Potes' });
+  const quitada = cuenta.locator('.admin__quitadas li', { hasText: 'Congarna a Potes por el río' });
   await quitada.getByRole('button', { name: 'Recuperar' }).click();
   await expect(page.locator('.lista-rutas__fila')).toHaveCount(2);
   expect(sb.quitadas).toEqual([]);

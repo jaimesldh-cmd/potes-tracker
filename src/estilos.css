@@ -706,18 +706,30 @@ body {
 }
 
 /* Detrás de la fila: aparece al arrastrarla a la izquierda (solo el administrador). */
-.lista-rutas__quitar {
+.lista-rutas__acciones {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
-  width: 96px;
+  display: flex;
+  width: 184px;
+}
+
+.lista-rutas__acciones button {
+  flex: 1;
   border: 0;
-  background: #c92a2a;
   color: #fff;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+.lista-rutas__nombre-nuevo {
+  background: #495057;
+}
+
+.lista-rutas__quitar {
+  background: #c92a2a;
 }
 
 .lista-rutas__casilla {

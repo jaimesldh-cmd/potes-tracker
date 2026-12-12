@@ -237,6 +237,36 @@ drop policy if exists "rutas quitadas: las recupera el administrador" on public.
 create policy "rutas quitadas: las recupera el administrador" on public.rutas_quitadas
   for delete to authenticated using (public.es_admin());
 
+-- ---------- Nombres de las rutas ----------
+-- El administrador cambia el nombre de una ruta desde la app (pedido el 12 dic 2026). El nombre
+-- de data/rutas.json queda como el de siempre; este manda. Lo lee cualquiera; solo lo cambia
+-- el administrador.
+create table if not exists public.nombres_rutas (
+  ruta text primary key,
+  nombre text not null,
+  cuando timestamptz not null default now()
+);
+
+alter table public.nombres_rutas enable row level security;
+grant select on public.nombres_rutas to anon, authenticated;
+grant insert, update, delete on public.nombres_rutas to authenticated;
+
+drop policy if exists "nombres de rutas: los ve todo el mundo" on public.nombres_rutas;
+create policy "nombres de rutas: los ve todo el mundo" on public.nombres_rutas
+  for select to anon, authenticated using (true);
+
+drop policy if exists "nombres de rutas: los pone el administrador" on public.nombres_rutas;
+create policy "nombres de rutas: los pone el administrador" on public.nombres_rutas
+  for insert to authenticated with check (public.es_admin());
+
+drop policy if exists "nombres de rutas: los cambia el administrador" on public.nombres_rutas;
+create policy "nombres de rutas: los cambia el administrador" on public.nombres_rutas
+  for update to authenticated using (public.es_admin()) with check (public.es_admin());
+
+drop policy if exists "nombres de rutas: los quita el administrador" on public.nombres_rutas;
+create policy "nombres de rutas: los quita el administrador" on public.nombres_rutas
+  for delete to authenticated using (public.es_admin());
+
 -- ---------- Sitios a mano ----------
 -- Cualquier cosa del mapa (pueblos, refugios, fuentes, aparcamientos, miradores, teleféricos,
 -- cumbres) que alguien del grupo añade en plena ruta, marca como «ya no está» o a la que cambia

@@ -152,7 +152,8 @@ export class CapaRutas {
     const comun: L.PolylineOptions = { pane: PANEL_RUTAS, lineCap: 'round', lineJoin: 'round' };
     const halo = L.polyline(lineas, { ...comun, color: '#ffffff', weight: 8, opacity: 0.9, interactive: false });
     const linea = L.polyline(lineas, { ...comun, color: ruta.color, weight: 4 });
-    linea.bindTooltip(ruta.nombre, { sticky: true });
+    // Con función: si el administrador cambia el nombre, el texto sale ya cambiado.
+    linea.bindTooltip(() => ruta.nombre, { sticky: true });
 
     const bolita = (pos: [number, number], color: string, radio: number, texto: string) =>
       L.circleMarker(pos, {
@@ -162,7 +163,7 @@ export class CapaRutas {
         weight: 2,
         fillColor: color,
         fillOpacity: 1,
-      }).bindTooltip(`${texto} · ${ruta.nombre}`, { direction: 'top', offset: [0, -radio] });
+      }).bindTooltip(() => `${texto} · ${ruta.nombre}`, { direction: 'top', offset: [0, -radio] });
 
     // La verde, algo mayor, para que en las circulares se vean las dos.
     const inicio = bolita(ruta.inicio, '#2f9e44', 8, 'Inicio');

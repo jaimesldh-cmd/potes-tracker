@@ -22,6 +22,7 @@ import { SitiosUi } from './ui/sitios-ui';
 import { sitiosEnRuta } from './capas/cercanos';
 import type { SitioEnRuta } from './capas/tipos';
 import type { Ruta } from './store/tipos';
+import { cambiarNombre, descargarNombres, nombresGuardados, type Nombres } from './grupo/nombres-rutas';
 import { descargarQuitadas, quitadasGuardadas, quitarRuta, recuperarRuta } from './grupo/rutas-quitadas';
 import { Fotos } from './fotos/fotos';
 import { FotosRuta } from './ui/fotos-ui';
@@ -44,7 +45,24 @@ const lista = new ListaRutas(panel.seccionRutas, estado, {
   // Solo el administrador puede arrastrar una ruta para quitarla (pedido el 12 dic 2026).
   puedeQuitar: () => cuenta.admin,
   quitar: async (ruta) => estado.fijarQuitadas(await quitarRuta(ruta.id)),
+  renombrar: async (ruta, nombre) => aplicarNombres(await cambiarNombre(ruta.id, nombre)),
 });
+/** Nombres cambiados por el administrador (CLAUDE.md 6.9); sin cambio, el de data/rutas.json. */
+const nombreOriginal = new Map<string, string>();
+function aplicarNombres(n: Nombres): void {
+  let cambia = false;
+  for (const r of estado.todas) {
+    if (!nombreOriginal.has(r.id)) nombreOriginal.set(r.id, r.nombre);
+    const nombre = n[r.id] ?? nombreOriginal.get(r.id)!;
+    if (nombre !== r.nombre) cambia = true;
+    r.nombre = nombre;
+  }
+  // Rehacer la lista a mitad de un arrastre lo estropea: solo si ha cambiado algo.
+  if (!cambia) return;
+  lista.construir();
+  carrusel.rehacer();
+  ficha.refrescarNombre();
+}
 // Móvil: tarjetas de las rutas sobre el mapa. La que se ve en el centro se destaca.
 const carrusel = new Carrusel(
   estado,
@@ -243,6 +261,8 @@ new RutasDelProyecto()
   .listar()
   .then((rutas) => {
     estado.cargar(rutas, quitadasGuardadas());
+    aplicarNombres(nombresGuardados());
+    void descargarNombres().then((n) => n && aplicarNombres(n));
     // La lista de rutas quitadas, al día (sin cobertura vale la guardada).
     void descargarQuitadas().then((q) => q && estado.fijarQuitadas(q));
     ritmo = calcularRitmo(rutas);
