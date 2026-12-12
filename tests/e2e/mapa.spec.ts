@@ -145,8 +145,11 @@ test('panel: en móvil, menú ☰ a pantalla completa; en PC, lateral', async ({
   await expect(page.locator('.leaflet-control-attribution')).toHaveCount(0);
   await expect(page.locator('.tipo-mapa__creditos')).toContainText('OpenStreetMap');
 
+  // En PC, sobre el mapa solo + y − (pedido el 12 dic 2026).
+  if (info.project.name === 'pc') await expect(page.getByRole('button', { name: 'Dónde estoy' })).toBeHidden();
+
   // Los botones del mapa miden al menos 44 px.
-  const botones = info.project.name === 'pc' ? ['Acercar', 'Alejar', 'Dónde estoy'] : ['Dónde estoy'];
+  const botones = info.project.name === 'pc' ? ['Acercar', 'Alejar'] : ['Dónde estoy'];
   for (const nombre of botones) {
     const b = await page.getByRole('button', { name: nombre }).boundingBox();
     expect(b!.width).toBeGreaterThanOrEqual(44);

@@ -34,7 +34,8 @@ test.afterEach(async ({ page }) => {
   expect(errores.get(page)).toEqual([]);
 });
 
-test('«Dónde estoy» enseña tu posición y se apaga', async ({ page }) => {
+test('«Dónde estoy» enseña tu posición y se apaga', async ({ page }, info) => {
+  test.skip(info.project.name === 'pc', 'En PC el botón solo sale con una ruta iniciada');
   const boton = page.getByRole('button', { name: 'Dónde estoy' });
   await boton.click();
   await expect(page.locator('.leaflet-posicion-pane .posicion__punto')).toHaveCount(1);

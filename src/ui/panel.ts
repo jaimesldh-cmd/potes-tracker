@@ -51,6 +51,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
       <img class="panel__logo" src="${import.meta.env.BASE_URL}favicon.svg" alt="" width="32" height="32" />
       <h1 class="panel__titulo">${NOMBRE_APP}</h1>
       <button type="button" class="panel__cerrar" aria-label="Volver al mapa">×</button>
+      <button type="button" class="panel__plegar" aria-label="Ocultar el panel" title="Ocultar el panel">«</button>
     </header>
     <div class="panel__contenido">
       <div data-vista="lista">
@@ -99,6 +100,26 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   document.getElementById('app')!.append(menu);
 
   let abierto = false;
+  /** PC: el panel de la izquierda se puede ocultar para ver el mapa entero (pedido el 12 dic 2026). */
+  let ocultoPc = leerOcultoPc();
+  const pintarPc = () => {
+    document.body.classList.toggle('panel-pc-oculto', ocultoPc);
+    alCambiarTamano();
+  };
+  const ocultarPc = (si: boolean) => {
+    if (ocultoPc === si) return;
+    ocultoPc = si;
+    try {
+      if (si) localStorage.setItem(CLAVE_OCULTO_PC, '1');
+      else localStorage.removeItem(CLAVE_OCULTO_PC);
+    } catch {
+      // sin almacenamiento
+    }
+    pintarPc();
+  };
+  pintarPc();
+  q('.panel__plegar').addEventListener('click', () => ocultarPc(true));
+
   /** De dónde se abrió la ficha: al cerrarla se vuelve allí. */
   let fichaDesdeMenu = false;
   const oyentes: (() => void)[] = [];
@@ -157,7 +178,8 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
   menu.addEventListener('click', () => {
     fichaDesdeMenu = false;
     mostrarVista(false);
-    abrir('menu');
+    if (pc.matches) ocultarPc(false);
+    else abrir('menu');
   });
   q('.panel__cerrar').addEventListener('click', cerrarUsuario);
   velo.addEventListener('click', cerrarUsuario);
@@ -171,6 +193,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
 
   const mostrarFicha = (visible: boolean) => {
     if (visible) {
+      if (pc.matches) ocultarPc(false);
       if (ficha.hidden) fichaDesdeMenu = abierto && !lista.hidden;
       mostrarVista(true);
       abrir('ficha');
@@ -195,6 +218,7 @@ export function crearPanel(elemento: HTMLElement, alCambiarTamano: () => void): 
         abrir('menu');
       } else {
         mostrarVista(false);
+        ocultarPc(false);
       }
       if (d) {
         d.open = true;
@@ -237,5 +261,15 @@ function guardarSeccion(id: string, abierta: boolean): void {
     localStorage.setItem(CLAVE_SECCIONES, JSON.stringify({ ...leerSecciones(), [id]: abierta }));
   } catch {
     // sin almacenamiento
+  }
+}
+
+const CLAVE_OCULTO_PC = 'potes-tracker:panel-pc-oculto';
+
+function leerOcultoPc(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_OCULTO_PC) === '1';
+  } catch {
+    return false;
   }
 }

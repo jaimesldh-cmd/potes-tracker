@@ -153,6 +153,10 @@ body {
   color: var(--verde-oscuro);
 }
 
+.panel__plegar {
+  display: none;
+}
+
 .panel__cerrar {
   flex: none;
   width: var(--tactil);
@@ -429,6 +433,40 @@ body {
   .boton-menu,
   .carrusel,
   .velo {
+    display: none;
+  }
+
+  /* « para ocultar el panel y ver el mapa entero; ☰ (como en el móvil) lo vuelve a sacar. */
+  .panel__plegar {
+    display: block;
+    flex: none;
+    width: var(--tactil);
+    height: var(--tactil);
+    margin-left: auto;
+    border: 0;
+    border-radius: 50%;
+    background: #eef0ec;
+    color: var(--texto);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  body.panel-pc-oculto {
+    --ancho-panel-pc: 0px;
+  }
+
+  body.panel-pc-oculto .panel {
+    display: none;
+  }
+
+  body.panel-pc-oculto .boton-menu {
+    display: flex;
+  }
+
+  /* Pedido el 12 dic 2026: en el ordenador, sobre el mapa solo + y −. «Dónde estoy» solo
+     sale con una ruta iniciada (para volver a centrarte). */
+  body:not(.con-ruta-iniciada) .control-ubicacion {
     display: none;
   }
 }

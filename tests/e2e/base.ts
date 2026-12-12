@@ -14,6 +14,11 @@ export const test = base.extend<{ rutasDePrueba: void }>({
       const archivo = JSON.parse(readFileSync('public/data/rutas.procesadas.json', 'utf8')) as ArchivoRutas;
       archivo.rutas = archivo.rutas.filter((r) => RUTAS_DE_PRUEBA.includes(r.id));
       await context.route('**/data/rutas.procesadas.json', (r) => r.fulfill({ json: archivo }));
+      // Las pruebas nunca tocan el Supabase de verdad: sin rutas quitadas, sin cuenta
+      // (las de fotos ponen su propio Supabase de mentira, que manda sobre esto).
+      await context.route('https://*.supabase.co/**', (r) =>
+        r.request().url().includes('/rest/v1/rutas_quitadas') ? r.fulfill({ json: [] }) : r.abort(),
+      );
       await use();
     },
     { auto: true },

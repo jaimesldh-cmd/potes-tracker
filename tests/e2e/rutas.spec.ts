@@ -293,3 +293,28 @@ test('móvil: las tarjetas se ocultan y quedan todas las rutas sin destacar ning
   await expect(page.locator('.carrusel__boton')).toHaveCount(2);
   await expect(page.locator('.carrusel__boton').first()).toBeVisible();
 });
+
+test('PC: el panel se oculta con « y vuelve con ☰ o al tocar una ruta', async ({ page }, info) => {
+  test.skip(info.project.name !== 'pc', 'El panel lateral es del PC');
+  await page.getByRole('button', { name: 'Ocultar el panel' }).click();
+  await expect(page.locator('#panel')).toBeHidden();
+  await expect.poll(async () => (await page.locator('#mapa').boundingBox())!.x).toBe(0);
+  await expect(page.getByRole('button', { name: 'Abrir el menú' })).toBeVisible();
+  await page.screenshot({ path: `${CAPTURAS}/pc-panel-oculto.png` });
+
+  // Se recuerda.
+  await page.reload();
+  await expect(page.locator('#panel')).toBeHidden();
+
+  // ☰ lo vuelve a sacar.
+  await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  await expect(page.locator('#panel')).toBeVisible();
+  await expect.poll(async () => (await page.locator('#mapa').boundingBox())!.x).toBe(360);
+
+  // Oculto, tocar una ruta saca el panel con su ficha.
+  await page.getByRole('button', { name: 'Ocultar el panel' }).click();
+  const linea = await pixel(page, 'hacia-potes', 'medio');
+  await page.mouse.click(linea.x, linea.y);
+  await expect(page.locator('#panel')).toBeVisible();
+  await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Congarna → Potes');
+});
