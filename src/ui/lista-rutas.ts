@@ -6,17 +6,29 @@ import { textoLugar } from './navegacion';
 /**
  * Lista de rutas (como en el prototipo de Manuel): casilla para mostrar u ocultar
  * cada ruta, botones «Todas» y «Ninguna» y el contador «N de M visibles».
- * Tocar el nombre abre la ficha.
+ * Tocar el nombre abre la ficha. El administrador puede arrastrar una ruta a la izquierda
+ * para quitarla (pedido el 12 dic 2026).
  */
+
+export interface OpcionesLista {
+  /** ¿Puede quitar rutas? (solo el administrador). */
+  puedeQuitar: () => boolean;
+  quitar: (ruta: Ruta) => Promise<void>;
+}
+
+/** Cuánto se desliza la fila para enseñar «Quitar», en px. */
+const ANCHO_QUITAR = 96;
 export class ListaRutas {
   private casillas = new Map<string, HTMLInputElement>();
   private contador!: HTMLElement;
   private botonTodas!: HTMLButtonElement;
   private botonNinguna!: HTMLButtonElement;
+  private ids = '';
 
   constructor(
     private readonly contenedor: HTMLElement,
     private readonly estado: Estado,
+    private readonly opciones: OpcionesLista = { puedeQuitar: () => false, quitar: async () => {} },
   ) {
     estado.alCambiar(() => this.actualizar());
   }
@@ -24,6 +36,7 @@ export class ListaRutas {
   /** Construye la lista. Se llama una vez, al cargar las rutas. */
   construir(): void {
     const rutas = this.estado.rutas;
+    this.ids = rutas.map((r) => r.id).join(',');
     this.contenedor.replaceChildren();
     this.casillas.clear();
 
@@ -52,6 +65,8 @@ export class ListaRutas {
       item.className = 'lista-rutas__fila';
       item.dataset.ruta = ruta.id;
       item.innerHTML = `
+        <button type="button" class="lista-rutas__quitar" tabindex="-1">Quitar</button>
+        <div class="lista-rutas__deslizable">
         <label class="lista-rutas__casilla">
           <input type="checkbox" />
           <span class="lista-rutas__color" aria-hidden="true"></span>
@@ -61,7 +76,8 @@ export class ListaRutas {
           <span class="lista-rutas__datos">${kilometros(e.distancia)} · ${desnivel(e.desnivelPositivo, e.desnivelNegativo)}</span>
           <span class="lista-rutas__lugar"></span>
           <span class="lista-rutas__etiquetas"></span>
-        </button>`;
+        </button>
+        </div>`;
       const casilla = item.querySelector('input')!;
       casilla.setAttribute('aria-label', `Mostrar ${ruta.nombre} en el mapa`);
       casilla.addEventListener('change', () => this.estado.fijarVisible(ruta.id, casilla.checked));
@@ -72,7 +88,17 @@ export class ListaRutas {
       if (desde) lugar.textContent = desde.startsWith('cerca de') ? `Sale ${desde}` : `Sale de ${desde}`;
       else lugar.remove();
       pintarEtiquetas(item.querySelector<HTMLElement>('.lista-rutas__etiquetas')!, ruta);
-      item.querySelector('button')!.addEventListener('click', () => this.estado.seleccionar(ruta.id));
+      item.querySelector('.lista-rutas__ruta')!.addEventListener('click', (e) => {
+        // Tras arrastrar, o con «Quitar» a la vista, tocar no abre la ficha.
+        if (item.dataset.arrastrada || item.classList.contains('lista-rutas__fila--abierta')) {
+          e.preventDefault();
+          delete item.dataset.arrastrada;
+          this.cerrarFila(item);
+          return;
+        }
+        this.estado.seleccionar(ruta.id);
+      });
+      this.prepararDeslizar(item, ruta);
       this.casillas.set(ruta.id, casilla);
       lista.append(item);
     }
@@ -81,7 +107,96 @@ export class ListaRutas {
     this.actualizar();
   }
 
+  /** Arrastrar la fila a la izquierda enseña «Quitar» (solo el administrador). */
+  private prepararDeslizar(item: HTMLElement, ruta: Ruta): void {
+    const capa = item.querySelector<HTMLElement>('.lista-rutas__deslizable')!;
+    const quitar = item.querySelector<HTMLButtonElement>('.lista-rutas__quitar')!;
+    quitar.setAttribute('aria-label', `Quitar ${ruta.nombre}`);
+    let inicioX = 0;
+    let inicioY = 0;
+    let base = 0;
+    let arrastrando: 'no' | 'quizá' | 'sí' = 'no';
+
+    item.addEventListener('pointerdown', (e) => {
+      if (!this.opciones.puedeQuitar() || (e.target as HTMLElement).closest('.lista-rutas__quitar')) return;
+      for (const otra of this.contenedor.querySelectorAll<HTMLElement>('.lista-rutas__fila--abierta')) {
+        if (otra !== item) this.cerrarFila(otra);
+      }
+      inicioX = e.clientX;
+      inicioY = e.clientY;
+      base = item.classList.contains('lista-rutas__fila--abierta') ? -ANCHO_QUITAR : 0;
+      arrastrando = 'quizá';
+    });
+    item.addEventListener('pointermove', (e) => {
+      if (arrastrando === 'no') return;
+      const dx = e.clientX - inicioX;
+      const dy = e.clientY - inicioY;
+      if (arrastrando === 'quizá') {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+          arrastrando = 'no'; // es desplazar la lista hacia arriba o abajo
+          return;
+        }
+        if (Math.abs(dx) < 10) return;
+        arrastrando = 'sí';
+        item.setPointerCapture(e.pointerId);
+        item.classList.add('lista-rutas__fila--arrastrando');
+      }
+      const x = Math.max(-ANCHO_QUITAR - 24, Math.min(0, base + dx));
+      capa.style.transform = `translateX(${x}px)`;
+    });
+    const soltar = (e: PointerEvent) => {
+      if (arrastrando !== 'sí') {
+        arrastrando = 'no';
+        return;
+      }
+      arrastrando = 'no';
+      item.dataset.arrastrada = '1';
+      item.classList.remove('lista-rutas__fila--arrastrando');
+      const x = base + (e.clientX - inicioX);
+      if (x < -ANCHO_QUITAR / 2) this.abrirFila(item);
+      else this.cerrarFila(item);
+      // Si no llega un «click» detrás del arrastre, que no se quede la marca.
+      setTimeout(() => delete item.dataset.arrastrada, 400);
+    };
+    item.addEventListener('pointerup', soltar);
+    item.addEventListener('pointercancel', soltar);
+
+    quitar.addEventListener('click', async () => {
+      if (!confirm(`¿Quitar «${ruta.nombre}» de la app? Dejará de verse para todos. Se puede recuperar en «Administrar el grupo».`)) {
+        this.cerrarFila(item);
+        return;
+      }
+      quitar.disabled = true;
+      quitar.textContent = '…';
+      try {
+        await this.opciones.quitar(ruta);
+      } catch (err) {
+        alert((err as Error).message);
+        quitar.disabled = false;
+        quitar.textContent = 'Quitar';
+        this.cerrarFila(item);
+      }
+    });
+  }
+
+  private abrirFila(item: HTMLElement): void {
+    item.classList.add('lista-rutas__fila--abierta');
+    item.querySelector<HTMLElement>('.lista-rutas__deslizable')!.style.transform = `translateX(${-ANCHO_QUITAR}px)`;
+    item.querySelector<HTMLElement>('.lista-rutas__quitar')!.tabIndex = 0;
+  }
+
+  private cerrarFila(item: HTMLElement): void {
+    item.classList.remove('lista-rutas__fila--abierta');
+    item.querySelector<HTMLElement>('.lista-rutas__deslizable')!.style.transform = '';
+    item.querySelector<HTMLElement>('.lista-rutas__quitar')!.tabIndex = -1;
+  }
+
   private actualizar(): void {
+    // Si el administrador ha quitado o recuperado rutas, se rehace la lista.
+    if (this.estado.rutas.map((r) => r.id).join(',') !== this.ids && this.estado.rutas.length) {
+      this.construir();
+      return;
+    }
     if (this.casillas.size === 0) return;
     for (const [id, casilla] of this.casillas) casilla.checked = this.estado.esVisible(id);
     const n = this.estado.visibles.size;

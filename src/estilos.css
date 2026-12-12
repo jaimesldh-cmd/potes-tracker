@@ -647,9 +647,39 @@ body {
 }
 
 .lista-rutas__fila {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--borde);
+  /* El dedo en horizontal es para deslizar la fila; en vertical, la lista se desplaza. */
+  touch-action: pan-y;
+}
+
+.lista-rutas__deslizable {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: stretch;
-  border-bottom: 1px solid var(--borde);
+  background: var(--fondo-panel, #fff);
+  transition: transform 0.2s ease;
+}
+
+.lista-rutas__fila--arrastrando .lista-rutas__deslizable {
+  transition: none;
+}
+
+/* Detrás de la fila: aparece al arrastrarla a la izquierda (solo el administrador). */
+.lista-rutas__quitar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 96px;
+  border: 0;
+  background: #c92a2a;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .lista-rutas__casilla {

@@ -49,7 +49,7 @@ test('«Dónde estoy» enseña tu posición y se apaga', async ({ page }) => {
 test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras recargar y terminar', async ({ page, context }, info) => {
   await context.setGeolocation({ ...(await puntoDeRuta(page, 0.35)), accuracy: 10 });
   await abrirPanel(page, info);
-  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).locator('.lista-rutas__ruta').click();
   await page.getByRole('button', { name: 'Iniciar ruta' }).click();
 
   const tarjeta = page.getByRole('region', { name: 'Ruta iniciada' });
@@ -106,7 +106,7 @@ test('«Iniciar ruta»: lo hecho, lo que queda, salirse del camino, seguir tras 
 test('lejos de la ruta dice a cuánto está el inicio', async ({ page, context }, info) => {
   await context.setGeolocation({ latitude: 43.3, longitude: -4.6, accuracy: 10 });
   await abrirPanel(page, info);
-  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).locator('.lista-rutas__ruta').click();
   await page.getByRole('button', { name: 'Iniciar ruta' }).click();
   await expect(page.getByRole('region', { name: 'Ruta iniciada' })).toContainText(/Estás a \d+,\d km del inicio/);
   // Se ve la ruta entera, tu posición y una línea de puntos hasta el inicio.
@@ -146,7 +146,7 @@ test('lejos de la ruta dice a cuánto está el inicio', async ({ page, context }
 test('sin permiso de ubicación lo dice y deja reintentar', async ({ page, context }, info) => {
   await context.clearPermissions();
   await abrirPanel(page, info);
-  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).locator('.lista-rutas__ruta').click();
   await page.getByRole('button', { name: 'Iniciar ruta' }).click();
   const tarjeta = page.getByRole('region', { name: 'Ruta iniciada' });
   await expect(tarjeta).toContainText('El GPS está apagado o sin permiso.');

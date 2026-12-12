@@ -46,7 +46,7 @@ test('la lista dice de dónde sale cada ruta y qué tiene', async ({ page }, inf
 
 test('«En esta ruta» lista las fuentes y abre la elegida en el mapa', async ({ page }, info) => {
   await abrirPanel(page, info);
-  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).locator('.lista-rutas__ruta').click();
   const bloque = page.locator('[data-bloque="en-ruta"]');
   await expect(bloque.getByRole('heading', { name: 'En esta ruta' })).toBeVisible();
   const sitios = bloque.locator('.en-ruta__sitio');

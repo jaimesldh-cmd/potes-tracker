@@ -17,6 +17,7 @@ import { construirTipoMapa } from './ui/tipo-mapa';
 import { Carrusel } from './ui/carrusel';
 import { PerfilEnMapa } from './ui/perfil-mapa';
 import { Cuenta } from './grupo/cuenta';
+import { descargarQuitadas, quitadasGuardadas, quitarRuta, recuperarRuta } from './grupo/rutas-quitadas';
 import { Fotos } from './fotos/fotos';
 import { FotosRuta } from './ui/fotos-ui';
 import { construirCuenta } from './ui/cuenta-ui';
@@ -34,7 +35,11 @@ const capasMontana = new CapasMontana(mapa);
 const panel = crearPanel(document.getElementById('panel')!, () => mapa.invalidateSize());
 const estado = new Estado();
 const capaRutas = new CapaRutas(mapa, estado);
-const lista = new ListaRutas(panel.seccionRutas, estado);
+const lista = new ListaRutas(panel.seccionRutas, estado, {
+  // Solo el administrador puede arrastrar una ruta para quitarla (pedido el 12 dic 2026).
+  puedeQuitar: () => cuenta.admin,
+  quitar: async (ruta) => estado.fijarQuitadas(await quitarRuta(ruta.id)),
+});
 // Móvil: tarjetas de las rutas sobre el mapa. La que se ve en el centro se destaca.
 const carrusel = new Carrusel(
   estado,
@@ -141,7 +146,10 @@ const fotosRuta = new FotosRuta(panel.ficha.querySelector('[data-bloque="fotos"]
   },
   alCambiar: () => ficha.refrescarSitios(),
 });
-construirCuenta(panel.seccionCuenta, cuenta, () => void fotosRuta.cargar());
+construirCuenta(panel.seccionCuenta, cuenta, () => void fotosRuta.cargar(), {
+  quitadas: () => estado.todas.filter((r) => estado.quitadas.has(r.id)),
+  recuperar: async (id) => estado.fijarQuitadas(await recuperarRuta(id)),
+});
 void cuenta.iniciar();
 // Si el administrador cambia el código, al volver a la app se pide el nuevo.
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void cuenta.recomprobar());
@@ -185,7 +193,9 @@ estado.alCambiar(() => {
 new RutasDelProyecto()
   .listar()
   .then((rutas) => {
-    estado.cargar(rutas);
+    estado.cargar(rutas, quitadasGuardadas());
+    // La lista de rutas quitadas, al día (sin cobertura vale la guardada).
+    void descargarQuitadas().then((q) => q && estado.fijarQuitadas(q));
     ritmo = calcularRitmo(rutas);
     lista.construir();
     encuadrar(mapa, capaRutas.limitesVisibles(), { extra: L.latLng(HOTEL.lat, HOTEL.lon), abajo: carrusel.alto() });

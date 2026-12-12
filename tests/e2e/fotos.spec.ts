@@ -36,6 +36,7 @@ async function supabaseDeMentira(page: Page) {
   const fotos: FotoGuardada[] = [];
   const subidos: string[] = [];
   const rpc: { nombre: string; cuerpo: unknown }[] = [];
+  const quitadas: string[] = [];
   const OTRO = '22222222-2222-2222-2222-222222222222';
   const gente = [
     { id: YO, nombre: 'Jaime', admin: true, dentro: true },
@@ -89,6 +90,18 @@ async function supabaseDeMentira(page: Page) {
       subidos.push(camino);
       return json(r, { Key: camino, Id: 'x' });
     }
+    if (camino === '/rest/v1/rutas_quitadas') {
+      if (req.method() === 'GET') return json(r, quitadas.map((ruta) => ({ ruta })));
+      if (req.method() === 'POST') {
+        quitadas.push((JSON.parse(req.postData() ?? '{}') as { ruta: string }).ruta);
+        return r.fulfill({ status: 201, body: '' });
+      }
+      if (req.method() === 'DELETE') {
+        const ruta = url.searchParams.get('ruta')?.replace('eq.', '');
+        quitadas.splice(quitadas.indexOf(ruta!), 1);
+        return r.fulfill({ status: 204, body: '' });
+      }
+    }
     if (camino === '/rest/v1/rpc/cambiar_codigo' || camino === '/rest/v1/rpc/quitar_miembro') {
       rpc.push({ nombre: camino.split('/').pop()!, cuerpo: JSON.parse(req.postData() ?? '{}') });
       for (const g of gente) if (!g.admin && (camino.endsWith('cambiar_codigo') || g.id === OTRO)) g.dentro = false;
@@ -97,12 +110,12 @@ async function supabaseDeMentira(page: Page) {
     if (camino.startsWith('/rest/v1/rpc/espacio_fotos')) return json(r, [{ fotos: fotos.length, bytes: 1234567 }]);
     return json(r, []);
   });
-  return { fotos, subidos, rpc };
+  return { fotos, subidos, rpc, quitadas };
 }
 
 async function abrirFicha(page: Page, info: TestInfo) {
   if (info.project.name === 'movil') await page.locator('.carrusel__boton').first().click();
-  else await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).getByRole('button').click();
+  else await page.locator('.lista-rutas__fila', { hasText: 'Fuente Dé →' }).locator('.lista-rutas__ruta').click();
   await expect(page.locator('.ficha').getByRole('heading', { level: 2 })).toHaveText('Fuente Dé → Cosgaya');
 }
 
@@ -196,4 +209,68 @@ test('el administrador cambia el código y todos menos él se quedan fuera', asy
   // Ana se queda fuera (sus fotos siguen) y ya no hace falta «Quitar».
   await expect(ana).toContainText('fuera: falta el código nuevo');
   await expect(ana.getByRole('button', { name: 'Quitar del grupo' })).toHaveCount(0);
+});
+
+async function entrarComoAdmin(page: Page, info: TestInfo) {
+  await abrirFicha(page, info);
+  await page.locator('[data-bloque="fotos"]').getByRole('button', { name: 'Entrar' }).click();
+  const cuenta = page.locator('[data-seccion="cuenta"]');
+  await cuenta.getByLabel('Correo').fill('jaime@prueba.es');
+  await cuenta.getByLabel('Contraseña').fill('secreto123');
+  await cuenta.locator('form').getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(cuenta).toContainText('Hola, Jaime');
+}
+
+/** Arrastra una fila de la lista de rutas hacia la izquierda. */
+async function arrastrarIzquierda(page: Page, nombre: string) {
+  const fila = page.locator('.lista-rutas__fila', { hasText: nombre });
+  await fila.scrollIntoViewIfNeeded();
+  const caja = (await fila.boundingBox())!;
+  const y = caja.y + caja.height / 2;
+  await page.mouse.move(caja.x + caja.width - 30, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(caja.x + caja.width - 30 - i * 20, y);
+  await page.mouse.up();
+  return fila;
+}
+
+test('el administrador arrastra una ruta para quitarla y la recupera', async ({ page }, info) => {
+  const sb = await supabaseDeMentira(page);
+  await page.goto('./');
+  // Sin cuenta, arrastrar no hace nada.
+  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  let fila = await arrastrarIzquierda(page, 'Congarna → Potes');
+  await expect(fila).not.toHaveClass(/lista-rutas__fila--abierta/);
+  // Con el ratón, soltar tras arrastrar cuenta como clic y abre la ficha: se cierra.
+  await page.keyboard.press('Escape');
+  if (info.project.name === 'movil' && (await page.getByRole('button', { name: 'Volver al mapa' }).isVisible())) {
+    await page.getByRole('button', { name: 'Volver al mapa' }).click();
+  }
+
+  await entrarComoAdmin(page, info);
+  if (await page.getByRole('button', { name: 'Cerrar la ficha' }).isVisible()) await page.getByRole('button', { name: 'Cerrar la ficha' }).click();
+  await expect(page.locator('.lista-rutas__fila')).toHaveCount(2);
+  fila = await arrastrarIzquierda(page, 'Congarna → Potes');
+  await expect(fila).toHaveClass(/lista-rutas__fila--abierta/);
+  await page.screenshot({ path: `tests/capturas/${info.project.name}-quitar-ruta.png` });
+  page.once('dialog', (d) => d.accept());
+  await fila.getByRole('button', { name: 'Quitar Congarna → Potes' }).click();
+  await expect(page.locator('.lista-rutas__fila')).toHaveCount(1);
+  await expect(page.locator('.lista-rutas__contador')).toHaveText('1 de 1 visibles');
+  await expect(page.locator('.leaflet-rutas-pane path[stroke="#1971c2"]')).toHaveCount(0);
+  expect(sb.quitadas).toEqual(['hacia-potes']);
+
+  // Sigue quitada al volver a abrir la app (también para quien no tiene cuenta).
+  await page.reload();
+  await expect(page.locator('.lista-rutas__fila')).toHaveCount(1);
+
+  // Se recupera en «Administrar el grupo».
+  if (info.project.name === 'movil') await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  const cuenta = page.locator('[data-seccion="cuenta"]');
+  if (!(await cuenta.isVisible())) await page.locator('summary', { hasText: 'Mi cuenta y fotos' }).click();
+  await cuenta.getByText('Administrar el grupo').click();
+  const quitada = cuenta.locator('.admin__quitadas li', { hasText: 'Congarna → Potes' });
+  await quitada.getByRole('button', { name: 'Recuperar' }).click();
+  await expect(page.locator('.lista-rutas__fila')).toHaveCount(2);
+  expect(sb.quitadas).toEqual([]);
 });

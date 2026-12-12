@@ -211,6 +211,32 @@ create policy "almacén: cada uno borra lo suyo" on storage.objects
     bucket_id = 'fotos' and ((storage.foldername(name))[1] = auth.uid()::text or public.es_admin())
   );
 
+-- ---------- Rutas quitadas ----------
+-- El administrador puede quitar rutas desde la app (pedido el 12 dic 2026). No se borra el GPX:
+-- la ruta se oculta para todos y se puede recuperar. La lista la lee cualquiera, también sin
+-- cuenta (solo son nombres de rutas, que ya son públicos); solo el administrador la cambia.
+create table if not exists public.rutas_quitadas (
+  ruta text primary key,
+  quien uuid default auth.uid(),
+  cuando timestamptz not null default now()
+);
+
+alter table public.rutas_quitadas enable row level security;
+grant select on public.rutas_quitadas to anon, authenticated;
+grant insert, delete on public.rutas_quitadas to authenticated;
+
+drop policy if exists "rutas quitadas: las ve todo el mundo" on public.rutas_quitadas;
+create policy "rutas quitadas: las ve todo el mundo" on public.rutas_quitadas
+  for select to anon, authenticated using (true);
+
+drop policy if exists "rutas quitadas: las quita el administrador" on public.rutas_quitadas;
+create policy "rutas quitadas: las quita el administrador" on public.rutas_quitadas
+  for insert to authenticated with check (public.es_admin());
+
+drop policy if exists "rutas quitadas: las recupera el administrador" on public.rutas_quitadas;
+create policy "rutas quitadas: las recupera el administrador" on public.rutas_quitadas
+  for delete to authenticated using (public.es_admin());
+
 -- ---------- Despertador ----------
 -- El plan gratis se pausa tras 7 días sin actividad. Una tarea de GitHub llama a esta
 -- función cada pocos días (sin cuenta, con la clave pública): no devuelve nada privado.

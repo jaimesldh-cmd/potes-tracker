@@ -1,11 +1,16 @@
 import type { Cuenta } from '../grupo/cuenta';
-import { construirAdmin } from './admin-ui';
+import { construirAdmin, type RutasQuitadasAdmin } from './admin-ui';
 
 /**
  * «Mi cuenta» en el menú: entrar, crear la cuenta con el código del grupo, o salir.
  * Hace falta para ver y subir las fotos del grupo.
  */
-export function construirCuenta(contenedor: HTMLElement, cuenta: Cuenta, alCambiarFotos: () => void): void {
+export function construirCuenta(
+  contenedor: HTMLElement,
+  cuenta: Cuenta,
+  alCambiarFotos: () => void,
+  rutasQuitadas: RutasQuitadasAdmin,
+): void {
   let modo: 'entrar' | 'crear' = 'entrar';
 
   const pintar = () => {
@@ -23,7 +28,7 @@ export function construirCuenta(contenedor: HTMLElement, cuenta: Cuenta, alCambi
         hola.append('Hola, ', negrita(cuenta.nombre ?? ''), '. Ya puedes ver y subir fotos en cada ruta.');
         const salir = boton('Salir de la cuenta', () => void cuenta.salir());
         contenedor.append(hola);
-        if (cuenta.admin) contenedor.append(construirAdmin(alCambiarFotos));
+        if (cuenta.admin) contenedor.append(construirAdmin(alCambiarFotos, rutasQuitadas));
         contenedor.append(salir);
         return;
       }

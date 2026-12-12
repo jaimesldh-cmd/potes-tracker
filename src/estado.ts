@@ -9,15 +9,33 @@ import type { Ruta } from './store/tipos';
 const CLAVE_OCULTAS = 'potes-tracker:rutas-ocultas';
 
 export class Estado {
+  /** Las rutas que se ven en la app (todas menos las que ha quitado el administrador). */
   rutas: Ruta[] = [];
+  /** Todas las del proyecto, quitadas incluidas (para poder recuperarlas). */
+  todas: Ruta[] = [];
+  quitadas = new Set<string>();
   visibles = new Set<string>();
   seleccionada: string | null = null;
   private oyentes = new Set<() => void>();
 
-  cargar(rutas: Ruta[]): void {
-    this.rutas = rutas;
+  cargar(rutas: Ruta[], quitadas: Set<string> = new Set()): void {
+    this.todas = rutas;
+    this.quitadas = new Set(quitadas);
+    this.rutas = rutas.filter((r) => !this.quitadas.has(r.id));
     const ocultas = leerOcultas();
-    this.visibles = new Set(rutas.map((r) => r.id).filter((id) => !ocultas.has(id)));
+    this.visibles = new Set(this.rutas.map((r) => r.id).filter((id) => !ocultas.has(id)));
+    this.avisar();
+  }
+
+  /** El administrador ha quitado o recuperado rutas. */
+  fijarQuitadas(quitadas: Set<string>): void {
+    const antes = new Set(this.rutas.map((r) => r.id));
+    this.quitadas = new Set(quitadas);
+    this.rutas = this.todas.filter((r) => !this.quitadas.has(r.id));
+    // Las recuperadas vuelven visibles; las quitadas dejan de estar seleccionadas.
+    for (const r of this.rutas) if (!antes.has(r.id)) this.visibles.add(r.id);
+    for (const id of this.quitadas) this.visibles.delete(id);
+    if (this.seleccionada && this.quitadas.has(this.seleccionada)) this.seleccionada = null;
     this.avisar();
   }
 

@@ -118,6 +118,10 @@ export class CapaRutas {
   private pintar(): void {
     const seleccionada = this.estado.seleccionada ?? this.resaltada;
 
+    // Las rutas quitadas por el administrador desaparecen del mapa.
+    for (const [id, c] of this.capas) {
+      if (!this.estado.rutas.some((r) => r.id === id) && this.mapa.hasLayer(c.grupo)) c.grupo.remove();
+    }
     for (const ruta of this.estado.rutas) {
       const c = this.capas.get(ruta.id) ?? this.crear(ruta);
       const visible = this.unica ? this.unica === ruta.id : this.estado.esVisible(ruta.id);

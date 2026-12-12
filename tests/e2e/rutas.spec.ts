@@ -98,7 +98,7 @@ test('casillas, «Todas», «Ninguna» y contador; se recuerda al volver', async
 
 test('ficha: datos, perfil con punto en el mapa, «Ir al inicio» y ×; sin «Solo esta»', async ({ page }, info) => {
   await abrirPanel(page, info);
-  await fila(page, 'Fuente Dé').getByRole('button').click();
+  await fila(page, 'Fuente Dé').locator('.lista-rutas__ruta').click();
 
   const ficha = page.locator('.ficha');
   await expect(ficha).toBeVisible();

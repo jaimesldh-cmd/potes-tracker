@@ -1,11 +1,18 @@
 import { borrarFotosDe, cambiarCodigo, ESPACIO_GRATIS_BYTES, espacio, listarMiembros, quitarMiembro } from '../grupo/admin';
+import type { Ruta } from '../store/tipos';
 import { numero } from './formato';
+
+/** Las rutas que ha quitado el administrador, para recuperarlas. */
+export interface RutasQuitadasAdmin {
+  quitadas: () => Ruta[];
+  recuperar: (id: string) => Promise<void>;
+}
 
 /**
  * «Administrar el grupo» (solo el administrador): espacio usado, la gente del grupo con
  * cuántas fotos ha subido (borrar sus fotos o quitarla) y cambiar el código del grupo.
  */
-export function construirAdmin(alCambiarFotos: () => void): HTMLElement {
+export function construirAdmin(alCambiarFotos: () => void, rutas: RutasQuitadasAdmin): HTMLElement {
   const caja = document.createElement('details');
   caja.className = 'admin';
   caja.innerHTML = `
@@ -16,6 +23,9 @@ export function construirAdmin(alCambiarFotos: () => void): HTMLElement {
       <div class="seguimiento__barra admin__barra"><span></span></div>
       <h3 class="ficha__subtitulo">Gente del grupo</h3>
       <ul class="admin__miembros"></ul>
+      <h3 class="ficha__subtitulo">Rutas quitadas</h3>
+      <p class="ficha__nota">Para quitar una ruta, en la lista de rutas arrástrala hacia la izquierda y pulsa «Quitar». Desaparece para todos; aquí se puede recuperar.</p>
+      <ul class="admin__miembros admin__quitadas"></ul>
       <h3 class="ficha__subtitulo">Código del grupo</h3>
       <p class="ficha__nota">Si lo cambias, <strong>todos menos tú se quedan fuera</strong> y tienen que poner el código nuevo para volver (sus fotos se quedan). Sirve también para que no vuelva alguien a quien has quitado.</p>
       <form class="admin__codigo cuenta__formulario">
@@ -29,6 +39,36 @@ export function construirAdmin(alCambiarFotos: () => void): HTMLElement {
   const textoEspacio = q('.admin__espacio');
   const barra = q<HTMLElement>('.admin__barra span');
   const lista = q('.admin__miembros');
+  const listaQuitadas = q('.admin__quitadas');
+  const pintarQuitadas = () => {
+    const quitadas = rutas.quitadas();
+    if (!quitadas.length) {
+      const li = document.createElement('li');
+      li.className = 'admin__miembro';
+      li.textContent = 'Ninguna.';
+      listaQuitadas.replaceChildren(li);
+      return;
+    }
+    listaQuitadas.replaceChildren(
+      ...quitadas.map((r) => {
+        const li = document.createElement('li');
+        li.className = 'admin__miembro';
+        const nombre = document.createElement('span');
+        nombre.className = 'admin__nombre';
+        nombre.textContent = r.nombre;
+        const acciones = document.createElement('div');
+        acciones.className = 'admin__acciones';
+        acciones.append(
+          boton('Recuperar', async () => {
+            await rutas.recuperar(r.id);
+            pintarQuitadas();
+          }),
+        );
+        li.append(nombre, acciones);
+        return li;
+      }),
+    );
+  };
 
   const cargar = async () => {
     try {
@@ -80,7 +120,10 @@ export function construirAdmin(alCambiarFotos: () => void): HTMLElement {
   };
 
   caja.addEventListener('toggle', () => {
-    if (caja.open) void cargar();
+    if (caja.open) {
+      pintarQuitadas();
+      void cargar();
+    }
   });
 
   const form = q<HTMLFormElement>('.admin__codigo');
